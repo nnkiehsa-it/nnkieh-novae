@@ -12,7 +12,8 @@ credentials or writes to Neon.
 | Migration, RPC, permission, Worker action, Queue, or Durable Object | `bun run verify:integration` |
 | Large change / before merge | `bun run verify:all` |
 
-PR CI runs the local, integration, and browser suites.
+PR CI runs the fast checks (dependency audit included) and the integration
+suite. There is no browser suite yet.
 
 ## Environment
 

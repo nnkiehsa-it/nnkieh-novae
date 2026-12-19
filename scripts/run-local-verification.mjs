@@ -71,6 +71,7 @@ const steps = {
 steps.fast = [
   ...steps.checks.filter(([label]) => label !== "production bundle" && label !== "build budget"),
   ...steps.tests,
+  ...steps.audit,
 ];
 
 const selectedSteps =
