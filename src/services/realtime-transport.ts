@@ -217,7 +217,7 @@ async function connectRealtime() {
         noteHeartbeatResponse();
         return;
       }
-      let message: RealtimeMessage | null = null;
+      let message: RealtimeMessage | null;
       try {
         message = normalizeMessage(JSON.parse(event.data) as unknown);
       } catch {

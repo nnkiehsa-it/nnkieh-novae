@@ -64,7 +64,7 @@ export default [
         babelOptions: {
           presets: [
             ["@babel/preset-react", { runtime: "automatic" }],
-            ["@babel/preset-typescript", { allExtensions: true, isTSX: true }],
+            ["@babel/preset-typescript", { ignoreExtensions: true }],
           ],
         },
         ecmaFeatures: { jsx: true },
