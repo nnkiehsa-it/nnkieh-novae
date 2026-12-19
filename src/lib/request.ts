@@ -89,7 +89,7 @@ function retryAfterMessage(message: string, retryAfterSeconds: number | undefine
 
 async function apiErrorFromResponse(response: Response) {
   const retryAfterSeconds = parseRetryAfterSeconds(response.headers.get('Retry-After'));
-  let body: ApiErrorResponse | null = null;
+  let body: ApiErrorResponse | null;
   try {
     body = await response.json() as ApiErrorResponse;
   } catch {

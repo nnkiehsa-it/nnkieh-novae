@@ -2,12 +2,12 @@
 
 ## 需求
 
-- Node.js 24
+- Node.js 26
 - Bun 1.4
 - Docker
 - Windows：可使用的 WSL distribution；腳本會在 WSL 內啟動 Docker，並在完成後清理自己啟動的服務
 
-版本由 repository 固定：`package.json` 要求 Node `>=24 <25`、Bun `>=1.4 <2`，package manager 是 `bun@1.4.0`。CI 也使用 Node 24 與 Bun 1.4.0。
+版本由 repository 固定：`package.json` 要求 Node `>=26 <27`、Bun `>=1.4 <2`，package manager 是 `bun@1.4.0`。CI 也使用 Node 26 與 Bun 1.4.0。
 
 先安裝 lockfile 固定的依賴：
 

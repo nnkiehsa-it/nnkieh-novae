@@ -73,7 +73,7 @@ Novae 沒有接入生成式 AI 模型；目前的自動化集中在事件投遞�
 
 ## 快速開始
 
-需要 Node.js 24、Bun 1.4，以及可執行 Linux container 的 Docker。Windows 會由專案腳本透過 WSL 啟動 Docker。
+需要 Node.js 26、Bun 1.4，以及可執行 Linux container 的 Docker。Windows 會由專案腳本透過 WSL 啟動 Docker。
 
 ```bash
 bun install --frozen-lockfile
