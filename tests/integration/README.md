@@ -17,7 +17,7 @@ PR CI runs the local, integration, and browser suites.
 ## Environment
 
 Docker is required. On Windows, the command invokes Docker through WSL while
-the Worker and test processes run under Node.js 24 on Windows. Set
+the Worker and test processes run under Node.js 26 on Windows. Set
 `NOVAE_WSL_DISTRO` only when the Docker-enabled distribution is not `Debian`.
 
 The verifier starts PostgreSQL 17, a local Cloudflare Worker, isolated external
