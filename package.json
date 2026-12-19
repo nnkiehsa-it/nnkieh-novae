@@ -5,7 +5,7 @@
   "type": "module",
   "engines": {
     "bun": ">=1.4 <2",
-    "node": ">=24 <25"
+    "node": ">=26 <27"
   },
   "packageManager": "bun@1.4.0",
   "overrides": {
@@ -99,7 +99,7 @@
     "@serwist/vite": "9.6.0",
     "@tailwindcss/postcss": "4.3.5",
     "@tailwindcss/typography": "0.5.20",
-    "@types/node": "24.19.5",
+    "@types/node": "26.6.12",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
