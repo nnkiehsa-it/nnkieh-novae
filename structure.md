@@ -4,7 +4,7 @@ This document is the maintained map of the repository. Read it before broad sear
 
 ## Runtime and entry points
 
-- `package.json` / `bun.lock` — Bun 1.4 package management with a pinned install graph; Node 26 remains the Vite, build-script, and Worker runtime alongside Vite 8, React Router 8, React 19.3, TypeScript 7, Tailwind CSS 4, Radix/shadcn primitives, Motion, Vditor 4 WYSIWYG Markdown editing, Serwist, Vitest, and Playwright.
+- `package.json` / `bun.lock` — Bun 1.4 package management with a pinned install graph; Node 26 remains the Vite, build-script, and Worker runtime alongside Vite 8, React Router 8, React 19.3, TypeScript 7, Tailwind CSS 4, Radix/shadcn primitives, Motion, Vditor 4 WYSIWYG Markdown editing, Serwist, and Vitest.
 - `index.html` — the one document: metadata, stable immersive iOS viewport/status-bar configuration, manifest and icons, and the `<!-- novae:boot -->` slot the build fills with the boot script (plus Turnstile preconnect when a site key is set).
 - `src/app/main.tsx` — entry: loads the HarmonyOS Sans TC split font, the self-hosted Inter/Roboto Mono (`src/assets/fonts/`) and global CSS, creates the router, binds it to `src/lib/app-navigation.ts`, and registers the service worker in production.
 - `src/app/routes.tsx` — every address as a React Router lazy route, each screen its own chunk and administration a chunk family of its own; root error boundary that reloads once into a new deployment when a chunk is gone; the route progress line.
