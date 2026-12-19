@@ -74,7 +74,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "dompurify": "3.5.1",
-    "firebase": "12.18.0",
+    "firebase": "13.5.1",
     "harmonyos-sans-webfont-splitted": "^1.2.1",
     "jose": "6.3.1",
     "marked": "18.4.2",
