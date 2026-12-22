@@ -1,4 +1,5 @@
 import { ShieldCheck } from "@phosphor-icons/react/ssr";
+import { Turnstile } from "@marsidev/react-turnstile";
 import {
   createContext,
   useCallback,
@@ -9,11 +10,13 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { t } from "@/i18n";
 import { timingMs } from "@/lib/motion-timing";
 import { cn } from "@/lib/utils";
 
 const siteKey = String(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "").trim();
+const SCRIPT_ID = "turnstile-script";
 const SCRIPT_READY_TIMEOUT_MS = 30_000;
 const CHALLENGE_TIMEOUT_MS = 5 * 60_000;
 
@@ -25,38 +28,8 @@ const CHALLENGE_TIMEOUT_MS = 5 * 60_000;
  * brings the surface out. Signing in is the exception — there the check is
  * shown in place, every time, because nothing may happen before it passes.
  */
-type GateState = "idle" | "silent" | "open" | "closed";
-
-interface TurnstileApi {
-  execute: (widgetId: string) => void;
-  remove?: (widgetId: string) => void;
-  render: (
-    container: HTMLElement,
-    options: {
-      action: string;
-      appearance: "always" | "interaction-only";
-      "before-interactive-callback": () => void;
-      "error-callback": (errorCode?: string) => boolean | void;
-      "expired-callback": () => void;
-      "refresh-expired": "auto";
-      "refresh-timeout": "manual";
-      retry: "auto";
-      "timeout-callback": () => void;
-      "unsupported-callback": () => void;
-      execution: "execute";
-      callback: (token: string) => void;
-      sitekey: string;
-      size: "normal";
-      theme: "auto" | "dark" | "light";
-    },
-  ) => string;
-}
-
-declare global {
-  interface Window {
-    turnstile?: TurnstileApi;
-  }
-}
+type GateState = "idle" | "open" | "closed";
+type Presentation = "dialog" | "inline";
 
 interface TurnstileContextValue {
   requestToken: (
@@ -75,25 +48,13 @@ interface TurnstileContextValue {
   verifying: boolean;
 }
 
-interface PendingChallenge {
+interface Challenge {
   action: string;
-  presentation: "dialog" | "inline";
+  /** Mounts a fresh widget for every check: a token is accepted once. */
+  id: number;
+  presentation: Presentation;
   reject: (error: Error) => void;
   resolve: (token: string) => void;
-}
-
-const SCRIPT_URL = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-
-/**
- * Adds Cloudflare's script once. A script the app inserts is trusted by the
- * page's `'strict-dynamic'` policy; one written into the HTML would not be.
- */
-function loadTurnstileScript() {
-  if (!siteKey || window.turnstile || document.querySelector(`script[src="${SCRIPT_URL}"]`)) return;
-  const script = document.createElement("script");
-  script.async = true;
-  script.src = SCRIPT_URL;
-  document.head.appendChild(script);
 }
 
 const TurnstileContext = createContext<TurnstileContextValue>({
@@ -102,126 +63,58 @@ const TurnstileContext = createContext<TurnstileContextValue>({
   verifying: false,
 });
 
-export function TurnstileProvider({
-  children,
-}: {
-  children: ReactNode;
-}) {
-  const [challenge, setChallenge] = useState<PendingChallenge | null>(null);
-  const [gate, setGate] = useState<GateState>("idle");
-  const [dialogHost, setDialogHost] = useState<HTMLDivElement | null>(null);
-  const [verifying, setVerifying] = useState(false);
-  const [inlineHost, setInlineHost] = useState<HTMLDivElement | null>(null);
-  const pendingRequest = useRef<Promise<string | null> | null>(null);
-
-  useEffect(loadTurnstileScript, []);
-
-  const waitUntilReady = useCallback(async () => {
-    if (window.turnstile) return;
-    await new Promise<void>((resolve, reject) => {
-      const poll = window.setInterval(() => {
-        if (!window.turnstile) return;
-        window.clearInterval(poll);
-        window.clearTimeout(timeout);
-        resolve();
-      }, 25);
-      const timeout = window.setTimeout(() => {
-        window.clearInterval(poll);
-        reject(new Error("turnstile-unavailable"));
-      }, SCRIPT_READY_TIMEOUT_MS);
-    });
-  }, []);
+/** One check, from its widget being placed to its token or its failure. */
+function ChallengeWidget({ challenge, onInteractive }: { challenge: Challenge; onInteractive: () => void }) {
+  const [placed, setPlaced] = useState(false);
+  const { action, presentation, reject, resolve } = challenge;
 
   useEffect(() => {
-    if (!challenge) return;
-    const turnstile = window.turnstile;
-    const container = challenge.presentation === "inline" ? inlineHost : dialogHost;
-    if (!turnstile) {
-      window.setTimeout(() => {
-        challenge.reject(new Error("turnstile-unavailable"));
-        setChallenge((current) => current === challenge ? null : current);
-      }, 0);
-      return;
-    }
-    if (!container) {
-      return;
-    }
+    const timeout = window.setTimeout(
+      () => reject(new Error(placed ? "turnstile-timeout" : "turnstile-unavailable")),
+      placed ? CHALLENGE_TIMEOUT_MS : SCRIPT_READY_TIMEOUT_MS,
+    );
+    return () => window.clearTimeout(timeout);
+  }, [placed, reject]);
 
-    const silent = challenge.presentation === "dialog";
-    if (silent) setGate("silent");
-
-    let widgetId = "";
-    let settled = false;
-    const finish = (callback: () => void, keepWidget = false) => {
-      if (settled) return;
-      settled = true;
-      window.clearTimeout(timeout);
-      if (silent) setGate((current) => current === "open" ? "closed" : "idle");
-      if (widgetId && !keepWidget) turnstile.remove?.(widgetId);
-      if (!keepWidget) {
-        setChallenge((current) => current === challenge ? null : current);
-      }
-      callback();
-    };
-    const timeout = window.setTimeout(() => {
-      finish(() => challenge.reject(new Error("turnstile-timeout")));
-    }, CHALLENGE_TIMEOUT_MS);
-
-    try {
-      widgetId = turnstile.render(container, {
-        action: challenge.action,
-        appearance: silent ? "interaction-only" : "always",
-        "before-interactive-callback": () => {
-          if (silent) setGate("open");
-        },
-        "error-callback": (errorCode) => {
-          if (process.env.NODE_ENV === "development") {
-            console.debug("[Turnstile] challenge rejected", errorCode || "unknown");
-          }
-          // Returning false leaves Turnstile in control of its normal managed
-          // fallback/retry flow instead of tearing the widget down here.
-          return false;
-        },
-        "expired-callback": () => {
-          // Turnstile refreshes expired tokens automatically.
-        },
-        "refresh-expired": "auto",
-        "refresh-timeout": "manual",
-        retry: "auto",
-        "timeout-callback": () => {
-          // Keep the timed-out managed widget visible so the visitor can use
-          // Turnstile's manual refresh instead of losing the verification UI.
-        },
-        "unsupported-callback": () => {
-          finish(() => challenge.reject(new Error("turnstile-unsupported")));
-        },
-        execution: "execute",
-        callback: (token) => {
-          // Inline widgets stay mounted so the completed verification frame
-          // remains visible instead of collapsing right after success.
-          finish(
-            () => challenge.resolve(token),
-            challenge.presentation === "inline",
-          );
-        },
-        sitekey: siteKey,
+  return (
+    <Turnstile
+      // Errors and timeouts stay with Turnstile, which retries them itself or
+      // offers the reader a manual refresh inside the widget.
+      onBeforeInteractive={onInteractive}
+      onError={(code) => {
+        if (process.env.NODE_ENV === "development") console.debug("[Turnstile] challenge rejected", code);
+      }}
+      onSuccess={resolve}
+      onUnsupported={() => reject(new Error("turnstile-unsupported"))}
+      onWidgetLoad={() => setPlaced(true)}
+      options={{
+        action,
+        appearance: presentation === "dialog" ? "interaction-only" : "always",
+        refreshTimeout: "manual",
         size: "normal",
         theme: document.documentElement.dataset.theme === "light" ? "light" : "dark",
-      });
-      turnstile.execute(widgetId);
-    } catch (error) {
-      if (process.env.NODE_ENV === "development") {
-        const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-        console.debug("[Turnstile] render/execute failed", message);
-      }
-      finish(() => challenge.reject(new Error("turnstile-unavailable")));
-    }
+      }}
+      scriptOptions={{
+        id: SCRIPT_ID,
+        onError: () => {
+          // A script tag left behind would stop the next attempt from loading it again.
+          document.getElementById(SCRIPT_ID)?.remove();
+          reject(new Error("turnstile-unavailable"));
+        },
+      }}
+      siteKey={siteKey}
+    />
+  );
+}
 
-    return () => {
-      window.clearTimeout(timeout);
-      if (!settled && widgetId) turnstile.remove?.(widgetId);
-    };
-  }, [challenge, dialogHost, inlineHost]);
+export function TurnstileProvider({ children }: { children: ReactNode }) {
+  const [challenge, setChallenge] = useState<Challenge | null>(null);
+  const [gate, setGate] = useState<GateState>("idle");
+  const [dialogHost, setDialogHost] = useState<HTMLDivElement | null>(null);
+  const [inlineHost, setInlineHost] = useState<HTMLDivElement | null>(null);
+  const [verifying, setVerifying] = useState(false);
+  const pendingRequest = useRef<Promise<string> | null>(null);
+  const serial = useRef(0);
 
   // The surface has to finish leaving before it stops existing.
   useEffect(() => {
@@ -232,39 +125,47 @@ export function TurnstileProvider({
 
   const requestToken = useCallback(async (
     action: string,
-    options?: { presentation?: "dialog" | "inline" },
+    { presentation = "dialog" }: { presentation?: Presentation } = {},
   ) => {
     if (!siteKey) return null;
     if (pendingRequest.current) return pendingRequest.current;
-    const request = (async () => {
-      await waitUntilReady();
-      if (!window.turnstile) throw new Error("turnstile-unavailable");
-      return await new Promise<string>((resolve, reject) => {
-        setChallenge({
-          action,
-          presentation: options?.presentation ?? "dialog",
-          reject,
-          resolve,
-        });
-      });
-    })();
+    const id = (serial.current += 1);
+    const request = new Promise<string>((resolve, reject) => {
+      setChallenge({ action, id, presentation, reject, resolve });
+    });
     pendingRequest.current = request;
     setVerifying(true);
+    let passed = false;
     try {
-      return await request;
+      const token = await request;
+      passed = true;
+      return token;
     } finally {
       pendingRequest.current = null;
       setVerifying(false);
+      setGate((current) => current === "open" ? "closed" : current);
+      // A passed inline check stays mounted, so its completed frame remains
+      // visible instead of collapsing right after success.
+      if (!passed || presentation === "dialog") setChallenge((current) => current?.id === id ? null : current);
     }
-  }, [waitUntilReady]);
+  }, []);
 
   const value = useMemo(
     () => ({ requestToken, setInlineHost, verifying }),
     [requestToken, verifying],
   );
+  const host = challenge?.presentation === "inline" ? inlineHost : dialogHost;
   return (
     <TurnstileContext.Provider value={value}>
       {children}
+      {challenge && host ? createPortal(
+        <ChallengeWidget
+          challenge={challenge}
+          key={challenge.id}
+          onInteractive={() => { if (challenge.presentation === "dialog") setGate("open"); }}
+        />,
+        host,
+      ) : null}
       {/* The gate is in the page at all times so the widget can keep running
           out of sight — Turnstile cannot render into a container the browser
           is not drawing — so it only claims to be a dialog while it is one. */}
