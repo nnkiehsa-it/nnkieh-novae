@@ -1,4 +1,5 @@
 import * as React from "react";
+import { create } from "zustand";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { listPushDevices, unregisterPushToken } from "@/services/push-notifications";
 import { getPushDeviceId, revokeCurrentDevicePush } from "@/services/push-token-registration";
@@ -16,30 +17,19 @@ interface DeviceListRequest {
   onRemoved?: () => void;
 }
 
-let request: DeviceListRequest | null = null;
-const listeners = new Set<() => void>();
-
-function publish(next: DeviceListRequest | null) {
-  request = next;
-  listeners.forEach((listener) => listener());
-}
+const useRequestStore = create<{ request: DeviceListRequest | null }>(() => ({ request: null }));
 
 /** Opens the account's push device list, from settings or from a refused registration. */
 export function openPushDevices(next: DeviceListRequest = { full: false }) {
-  publish(next);
+  useRequestStore.setState({ request: next });
 }
 
 export function closePushDevices() {
-  publish(null);
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
+  useRequestStore.setState({ request: null });
 }
 
 export function usePushDeviceRequest() {
-  return React.useSyncExternalStore(subscribe, () => request, () => null);
+  return useRequestStore((state) => state.request);
 }
 
 const DEVICES_KEY = ["push", "devices"] as const;

@@ -2,7 +2,6 @@ import {
   useCallback,
   useEffect,
   useMemo,
-  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { allowedDomain } from "@/lib/firebase";
@@ -19,14 +18,11 @@ import {
   logoutFromFirebase,
 } from "@/services/session-auth";
 import {
-  getSessionState,
-  initialSessionState,
   initializeSession,
   refreshSessionAccess,
   retrySessionStartup,
-  patch,
-  subscribe,
 } from "@/hooks/session-store";
+import { patch, useSessionStore } from "@/hooks/session-state";
 import { useTurnstile } from "@/features/security/turnstile";
 
 export function SessionProvider({ children }: { children: ReactNode }) {
@@ -37,11 +33,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
 export function useSession() {
   const { requestToken } = useTurnstile();
-  const snapshot = useSyncExternalStore(
-    subscribe,
-    getSessionState,
-    () => initialSessionState,
-  );
+  const snapshot = useSessionStore();
   const accessPolicy = useMemo(
     () => ({
       managedFacilityCategoryIds: snapshot.managedFacilityCategoryIds,

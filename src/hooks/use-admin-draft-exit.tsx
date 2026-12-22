@@ -1,5 +1,5 @@
 import * as React from "react";
-import { getUnsavedChanges, subscribeUnsavedChanges } from "@/hooks/unsaved-changes-store";
+import { getUnsavedChanges, useUnsavedSummary } from "@/hooks/unsaved-changes-store";
 import { useI18n } from "@/i18n";
 import { ConfirmDialog } from "@/ui/confirm-dialog";
 
@@ -8,7 +8,7 @@ export function useAdminDraftExit(group: string | undefined, busy: boolean, clos
   const { t } = useI18n();
   const [confirming, setConfirming] = React.useState(false);
   const pendingClose = React.useRef(close);
-  React.useSyncExternalStore(subscribeUnsavedChanges, getUnsavedChanges, getUnsavedChanges);
+  useUnsavedSummary();
   const changes = getUnsavedChanges(group);
   const blocked = busy || Boolean(changes.busy);
   return {

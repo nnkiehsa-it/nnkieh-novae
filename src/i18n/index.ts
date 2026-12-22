@@ -1,20 +1,31 @@
-import { useCallback, useSyncExternalStore } from "react";
-import en from "@/i18n/messages/en";
+import { useCallback } from "react";
+import { create } from "zustand";
 import zhTW from "@/i18n/messages/zh-TW";
 import { readLocalStorage, writeLocalStorage } from "@/lib/browser-storage";
 
 export type AppLocale = "zh-TW" | "en";
 type TranslationParams = Record<string, string | number>;
 
+type Catalog = Readonly<Record<string, string>>;
+
 const LOCALE_STORAGE_KEY = "novae:locale";
 const supportedLocales = new Set<AppLocale>(["zh-TW", "en"]);
-const catalogs: Record<AppLocale, Readonly<Record<string, string>>> = {
-  en,
-  "zh-TW": zhTW,
-};
-const listeners = new Set<() => void>();
-let localeState: AppLocale = "zh-TW";
-let initialized = false;
+
+/**
+ * Traditional Chinese ships with the app and is what a failed download falls
+ * back to; English is fetched only by those who read it.
+ */
+const useLocaleStore = create<{ locale: AppLocale; messages: Catalog }>(() => ({
+  locale: "zh-TW",
+  messages: zhTW,
+}));
+let initialized: Promise<void> | null = null;
+/** The locale last asked for, so a slower download never overrides a later choice. */
+let requested: AppLocale = "zh-TW";
+
+async function loadCatalog(locale: AppLocale): Promise<Catalog> {
+  return locale === "en" ? (await import("@/i18n/messages/en")).default : zhTW;
+}
 
 function normalizeLocale(value: string | null | undefined): AppLocale | null {
   if (!value) return null;
@@ -30,8 +41,16 @@ function detectSystemLocale(): AppLocale {
   return normalizeLocale(languages[0]) ?? "zh-TW";
 }
 
-function applyDocumentLocale(locale: AppLocale) {
-  if (typeof document !== "undefined") document.documentElement.lang = locale;
+async function applyLocale(locale: AppLocale) {
+  requested = locale;
+  try {
+    const messages = await loadCatalog(locale);
+    if (requested !== locale) return;
+    useLocaleStore.setState({ locale, messages });
+    if (typeof document !== "undefined") document.documentElement.lang = locale;
+  } catch (error) {
+    console.warn(`The ${locale} messages could not be loaded.`, error);
+  }
 }
 
 function interpolate(message: string, params: TranslationParams) {
@@ -42,41 +61,24 @@ function interpolate(message: string, params: TranslationParams) {
   );
 }
 
-function translate(
-  source: string,
-  params: TranslationParams,
-  locale: AppLocale,
-) {
-  const messages = catalogs[locale];
+function translate(source: string, params: TranslationParams, messages: Catalog) {
   return interpolate(
     Object.hasOwn(messages, source) ? messages[source] : source,
     params,
   );
 }
 
-function emitLocaleChange() {
-  listeners.forEach((listener) => listener());
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-
+/** Settles once the reader's language is in place, so no screen is drawn in the wrong one. */
 export function initializeI18n() {
-  if (initialized) return;
-  initialized = true;
-  const storedLocale = normalizeLocale(readLocalStorage(LOCALE_STORAGE_KEY));
-  localeState = storedLocale ?? detectSystemLocale();
-  applyDocumentLocale(localeState);
-  emitLocaleChange();
+  initialized ??= applyLocale(
+    normalizeLocale(readLocalStorage(LOCALE_STORAGE_KEY)) ?? detectSystemLocale(),
+  );
+  return initialized;
 }
 
-export function setLocale(locale: AppLocale) {
-  localeState = locale;
-  applyDocumentLocale(locale);
+export async function setLocale(locale: AppLocale) {
   writeLocalStorage(LOCALE_STORAGE_KEY, locale);
-  emitLocaleChange();
+  await applyLocale(locale);
 }
 
 export function hasStoredLocale() {
@@ -87,23 +89,19 @@ export function hasStoredLocale() {
 }
 
 export function t(source: string, params: TranslationParams = {}) {
-  return translate(source, params, localeState);
+  return translate(source, params, useLocaleStore.getState().messages);
 }
 
 export function getLocale() {
-  return localeState;
+  return useLocaleStore.getState().locale;
 }
 
 export function useI18n() {
-  const locale = useSyncExternalStore(
-    subscribe,
-    getLocale,
-    (): AppLocale => "zh-TW",
-  );
+  const { locale, messages } = useLocaleStore();
   const translateForLocale = useCallback(
     (source: string, params: TranslationParams = {}) =>
-      translate(source, params, locale),
-    [locale],
+      translate(source, params, messages),
+    [messages],
   );
 
   return { locale, setLocale, t: translateForLocale };

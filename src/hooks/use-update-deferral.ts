@@ -1,5 +1,5 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { getUnsavedChanges, subscribeUnsavedChanges } from "@/hooks/unsaved-changes-store";
+import { useEffect, useState } from "react";
+import { getUnsavedChanges, useUnsavedSummary } from "@/hooks/unsaved-changes-store";
 
 export function hasUpdateDeferral() {
   const unsaved = getUnsavedChanges();
@@ -11,7 +11,7 @@ export function hasUpdateDeferral() {
 
 /** Defer version replacement until editing, overlays and offline work have ended. */
 export function useUpdateDeferral() {
-  const unsaved = useSyncExternalStore(subscribeUnsavedChanges, getUnsavedChanges, getUnsavedChanges);
+  const unsaved = useUnsavedSummary();
   const [deferred, setDeferred] = useState(true);
   useEffect(() => {
     const sync = () => setDeferred(hasUpdateDeferral());

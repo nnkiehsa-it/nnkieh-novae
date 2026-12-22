@@ -1,15 +1,8 @@
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback } from "react";
 import { requestAppInstallPrompt } from "@/lib/pwa-install";
-import {
-  getShareEntry,
-  requestShareExit,
-  subscribeShareEntry,
-} from "@/hooks/share-entry-store";
+import { requestShareExit } from "@/hooks/share-entry-store";
 
-/** Whether the reader arrived here from a shared link in a browser tab. */
-export function useShareEntry() {
-  return useSyncExternalStore(subscribeShareEntry, getShareEntry, () => false);
-}
+export { useShareEntry } from "@/hooks/share-entry-store";
 
 /**
  * Wraps a way out of a shared page.

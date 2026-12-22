@@ -7,7 +7,6 @@ import {
   initializeAuth,
   type Auth,
 } from "firebase/auth";
-import { t } from "@/i18n";
 
 const allowedDomain = String(process.env.NEXT_PUBLIC_ALLOWED_DOMAIN ?? "")
   .trim()
@@ -39,20 +38,12 @@ const firebaseConfig = {
   messagingSenderId,
 };
 
-const missingConfig: string[] = [];
-if (!apiKey) missingConfig.push("NEXT_PUBLIC_FIREBASE_API_KEY");
-if (!authDomain) missingConfig.push("NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN");
-if (!projectId) missingConfig.push("NEXT_PUBLIC_FIREBASE_PROJECT_ID");
-if (!appId) missingConfig.push("NEXT_PUBLIC_FIREBASE_APP_ID");
-
-const firebaseInitError = missingConfig.length
-  ? t("config.firebaseMissing", { keys: missingConfig.join(", ") })
-  : "";
+const configured = Boolean(apiKey && authDomain && projectId && appId);
 
 let app: FirebaseApp | null = null;
 let auth: Auth | null = null;
 
-if (!firebaseInitError && typeof window !== "undefined") {
+if (configured && typeof window !== "undefined") {
   app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
   try {
     auth = initializeAuth(app, {

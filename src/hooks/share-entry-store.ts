@@ -1,3 +1,4 @@
+import { create } from "zustand";
 import {
   readSessionStorage,
   removeSessionStorage,
@@ -8,13 +9,7 @@ import { arrivedFromSharedLink } from "@/lib/share";
 
 const SHARE_ENTRY_KEY = "novae:share-entry";
 
-let active = false;
 let pendingExit: (() => void) | null = null;
-const listeners = new Set<() => void>();
-
-function publish() {
-  for (const listener of listeners) listener();
-}
 
 /**
  * Whether this tab was opened from a link somebody shared.
@@ -24,8 +19,8 @@ function publish() {
  * take the marker with it. It only means anything on a phone that is not
  * already running the installed app.
  */
-function initialise() {
-  if (typeof window === "undefined") return;
+function openedFromShare() {
+  if (typeof window === "undefined") return false;
   const marked = arrivedFromSharedLink();
   if (
     isStandaloneMode()
@@ -34,41 +29,29 @@ function initialise() {
       navigator.platform,
       navigator.maxTouchPoints,
     )
-  ) return;
+  ) return false;
   if (marked) writeSessionStorage(SHARE_ENTRY_KEY, "1");
-  active = readSessionStorage(SHARE_ENTRY_KEY) === "1";
+  return readSessionStorage(SHARE_ENTRY_KEY) === "1";
 }
 
-initialise();
-
-export function getShareEntry() {
-  return active;
-}
-
-export function subscribeShareEntry(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
+/** Whether the reader arrived here from a shared link in a browser tab. */
+export const useShareEntry = create<boolean>(openedFromShare);
 
 /**
  * Holds a reader's way out of a shared page until they have said where they
  * want to carry on. Answers whether the exit was taken over.
  */
 export function requestShareExit(exit: () => void) {
-  if (!active) return false;
+  if (!useShareEntry.getState()) return false;
   pendingExit = exit;
-  publish();
   return true;
 }
 
 /** Ends the shared-link visit, optionally letting the held exit happen. */
 export function resolveShareExit(proceed: boolean) {
   const exit = pendingExit;
-  active = false;
   pendingExit = null;
   removeSessionStorage(SHARE_ENTRY_KEY);
-  publish();
+  useShareEntry.setState(false, true);
   if (proceed) exit?.();
 }

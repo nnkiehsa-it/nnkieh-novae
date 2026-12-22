@@ -1,15 +1,15 @@
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router";
-// Font faces load as files of their own so Vite resolves their relative URLs;
-// Tailwind inlines `@import` without rebasing them.
-import "@/assets/fonts/harmonyos-sans-tc/harmonyos-sans-tc.css";
-import "@/assets/fonts/latin-fonts.css";
 import "./globals.css";
 import { bindRouter } from "@/lib/app-navigation";
 import { registerServiceWorker } from "@/lib/service-worker";
 import { handleGoogleCallbackPage } from "@/lib/google-identity";
 import { createAppRouter } from "./routes";
+
+// The font declarations outweigh every other style, so they load beside the app
+// instead of holding back its first paint; faces swap in as they arrive.
+void import("@/assets/fonts/fonts").catch((error: unknown) => console.warn("The fonts could not be loaded.", error));
 
 // The Google sign-in callback only hands its result back; it never mounts the app.
 if (!handleGoogleCallbackPage()) {

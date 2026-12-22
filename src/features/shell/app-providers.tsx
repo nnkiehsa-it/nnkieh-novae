@@ -20,12 +20,13 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   const [i18nReady, setI18nReady] = React.useState(false);
 
   React.useEffect(() => {
-    initializeI18n();
+    let mounted = true;
+    void initializeI18n().then(() => { if (mounted) setI18nReady(true); });
     void ensureFirebaseAppCheck().catch(() => undefined);
-    setI18nReady(true);
     const stopWatchingTheme = watchSystemTheme();
     const uninstallBrowserBehavior = installBrowserBehavior();
     return () => {
+      mounted = false;
       stopWatchingTheme();
       uninstallBrowserBehavior();
     };

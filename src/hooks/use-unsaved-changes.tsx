@@ -1,13 +1,9 @@
-import { useAppNavigate } from "@/hooks/use-app-location";
 import * as React from "react";
+import { useBlocker } from "react-router";
 
-import { t as translate, useI18n as useLocaleSubscription } from "@/i18n";
+import { useI18n } from "@/i18n";
 import { ConfirmDialog } from "@/ui/confirm-dialog";
-import {
-  getUnsavedChanges,
-  setUnsavedChanges,
-  subscribeUnsavedChanges,
-} from "@/hooks/unsaved-changes-store";
+import { setUnsavedChanges, useUnsavedSummary } from "@/hooks/unsaved-changes-store";
 
 /** Declares what this screen would lose, for as long as it is on screen. */
 export function useUnsavedChanges(count: number, discard: () => void, group?: string, busy = false) {
@@ -31,62 +27,35 @@ export function useUnsavedChanges(count: number, discard: () => void, group?: st
 }
 
 /**
- * Stops a link from throwing away an unsaved draft.
- *
- * It catches the click before the router sees it, which covers every way out of
- * a screen except the browser's own Back button -- the App Router has no
- * cancellable navigation event, and the only way to fake one is to push a
- * sentinel onto the history stack, which is worse than the problem.
+ * Asks before leaving a screen throws away an unsaved draft: a link, the
+ * browser's Back button and in-app navigation alike. A redirect replaces the
+ * address (signing out, losing a permission) and is never held back.
  */
 export function UnsavedChangesGuard() {
-  useLocaleSubscription();
-  const navigate = useAppNavigate();
-  const [pending, setPending] = React.useState<string | null>(null);
-  const unsaved = React.useSyncExternalStore(
-    subscribeUnsavedChanges,
-    getUnsavedChanges,
-    getUnsavedChanges,
-  );
+  const { t } = useI18n();
+  const unsaved = useUnsavedSummary();
+  const holding = unsaved.count > 0 || Boolean(unsaved.busy);
+  const blocker = useBlocker(({ currentLocation, historyAction, nextLocation }) =>
+    holding && historyAction !== "REPLACE" && currentLocation.pathname !== nextLocation.pathname);
 
+  // A save that finishes while the question is open leaves nothing to ask.
   React.useEffect(() => {
-    if (unsaved.count === 0 && !unsaved.busy) return;
-    const intercept = (event: MouseEvent) => {
-      if (event.defaultPrevented || event.button !== 0) return;
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      const anchor = (event.target as Element | null)?.closest?.("a[href]");
-      if (!(anchor instanceof HTMLAnchorElement)) return;
-      if (anchor.target && anchor.target !== "_self") return;
-      if (anchor.origin !== window.location.origin) return;
-      if (anchor.pathname === window.location.pathname) return;
-      event.preventDefault();
-      event.stopPropagation();
-      setPending(`${anchor.pathname}${anchor.search}`);
-    };
-    document.addEventListener("click", intercept, true);
-    return () => document.removeEventListener("click", intercept, true);
-  }, [unsaved.busy, unsaved.count]);
-
-  React.useEffect(() => {
-    if (!pending || unsaved.count > 0 || unsaved.busy) return;
-    setPending(null);
-    navigate(pending);
-  }, [navigate, pending, unsaved.busy, unsaved.count]);
+    if (blocker.state === "blocked" && !holding) blocker.proceed();
+  }, [blocker, holding]);
 
   return (
     <ConfirmDialog
-      cancelLabel={translate("admin.leaveStay")}
-        confirmLabel={translate("admin.leaveDiscard")}
-      description={unsaved.busy ? translate("admin.savingBeforeLeaving") : translate("admin.leaveMessage", { count: unsaved.count })}
+      cancelLabel={t("admin.leaveStay")}
+      confirmLabel={t("admin.leaveDiscard")}
+      description={unsaved.busy ? t("admin.savingBeforeLeaving") : t("admin.leaveMessage", { count: unsaved.count })}
       onConfirm={() => {
-        const target = pending;
         unsaved.discard();
-        setPending(null);
-        if (target) navigate(target);
+        blocker.proceed?.();
       }}
-      onOpenChange={(open) => { if (!open) setPending(null); }}
-      open={pending !== null}
+      onOpenChange={(open) => { if (!open) blocker.reset?.(); }}
+      open={blocker.state === "blocked"}
       status={unsaved.busy ? "loading" : "idle"}
-      title={translate("admin.leaveTitle")}
+      title={t("admin.leaveTitle")}
       tone="danger"
     />
   );

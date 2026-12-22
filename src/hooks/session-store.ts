@@ -40,7 +40,7 @@ import {
   type ValidationResult,
 } from "@/services/session-validation";
 import { getSessionState, patch, type SessionState } from "@/hooks/session-state";
-export { getSessionState, initialSessionState, patch, subscribe } from "@/hooks/session-state";
+export { getSessionState } from "@/hooks/session-state";
 
 const VISIT_RECORD_INTERVAL_MS = 24 * 60 * 60 * 1_000;
 const VISIT_RECORDED_AT_KEY = "novae:platform-visit-recorded-at";

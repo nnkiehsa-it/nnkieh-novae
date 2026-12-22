@@ -1,3 +1,4 @@
+import { createStore, del, get, set, type UseStore } from 'idb-keyval';
 import { dehydrate, hydrate, QueryClient, type QueryKey } from '@tanstack/react-query';
 import { removeLocalStorage } from './browser-storage';
 import { getOperationPolicy } from './operation-policies';
@@ -144,39 +145,8 @@ interface StoredClient {
   state: ReturnType<typeof dehydrate>;
 }
 
-let database: Promise<IDBDatabase> | null = null;
-
-function openDatabase() {
-  database ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open(DATABASE, 1);
-    request.onupgradeneeded = () => request.result.createObjectStore(STORE);
-    request.onsuccess = () => {
-      const db = request.result;
-      // Another page deleting or upgrading the database waits on every open
-      // connection, and an open queued behind it waits too: let go at once and
-      // reopen on the next read or save.
-      db.onversionchange = () => {
-        db.close();
-        database = null;
-      };
-      resolve(db);
-    };
-    request.onerror = () => {
-      database = null;
-      reject(request.error ?? new Error('IndexedDB could not be opened.'));
-    };
-  });
-  return database;
-}
-
-async function transact<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest<T>) {
-  const db = await openDatabase();
-  return await new Promise<T>((resolve, reject) => {
-    const request = run(db.transaction(STORE, mode).objectStore(STORE));
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error('IndexedDB request failed.'));
-  });
-}
+let store: UseStore | undefined;
+const savedClients = () => (store ??= createStore(DATABASE, STORE));
 
 interface Scope {
   uid: string;
@@ -226,7 +196,7 @@ export async function openQueryScope(uid: string) {
   };
   scope = current;
   // Without the saved record the account starts cold, which is slower but still right.
-  const stored = await transact<StoredClient | undefined>('readonly', (store) => store.get(uid)).catch((error: unknown) => {
+  const stored = await get<StoredClient>(uid, savedClients()).catch((error: unknown) => {
     console.warn('The saved query cache could not be read.', error);
     return undefined;
   });
@@ -247,7 +217,7 @@ export async function openQueryScope(uid: string) {
         shouldDehydrateQuery: (query) => query.state.status === 'success' && query.meta?.persist !== false,
       }),
     };
-    void transact('readwrite', (store) => store.put(record, uid)).catch((error: unknown) => {
+    void set(uid, record, savedClients()).catch((error: unknown) => {
       console.warn('The query cache could not be saved.', error);
     });
   }
@@ -266,7 +236,7 @@ export function closeQueryScope(options: { forget?: boolean } = {}) {
   closing?.stop();
   queryClient.clear();
   if (closing && options.forget) {
-    void transact('readwrite', (store) => store.delete(closing.uid)).catch((error: unknown) => {
+    void del(closing.uid, savedClients()).catch((error: unknown) => {
       console.warn('The saved query cache could not be deleted.', error);
     });
   }

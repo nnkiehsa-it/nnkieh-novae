@@ -153,7 +153,8 @@ export default defineConfig(({ command }) => ({
         codeSplitting: {
           groups: [
             { name: "vendor-react", test: /[\\/]node_modules[\\/](?:react|react-dom|scheduler|react-router)[\\/]/u, priority: 40 },
-            { name: "vendor-firebase", test: /[\\/]node_modules[\\/](?:@firebase|firebase|idb)[\\/]/u, priority: 30 },
+            // Sign-in only: App Check and messaging stay in the chunks that import them on demand.
+            { name: "vendor-firebase", test: /[\\/]node_modules[\\/](?:@firebase[\\/](?:app|auth|component|logger|util)|firebase[\\/](?:app|auth)|idb)[\\/]/u, priority: 30 },
             { name: "vendor-motion", test: /[\\/]node_modules[\\/](?:motion|motion-dom|motion-utils|framer-motion)[\\/]/u, priority: 30 },
             { name: "vendor-radix", test: /[\\/]node_modules[\\/](?:@radix-ui|radix-ui)[\\/]/u, priority: 30 },
             { name: "vendor-markdown", test: /[\\/]node_modules[\\/](?:marked|dompurify)[\\/]/u, priority: 30 },

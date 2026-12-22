@@ -1,4 +1,5 @@
 import type { User } from "firebase/auth";
+import { create } from "zustand";
 import type { PermissionCode, RoleCode } from "@/services/session";
 
 type StartupPhase = "session" | "account" | "profile" | "access" | "ready";
@@ -23,29 +24,24 @@ export interface SessionState {
   userRole: "admin" | "user";
 }
 
-export const initialSessionState: SessionState = {
+const initialSessionState: SessionState = {
   appReady: false, authChecking: true, customPhotoUrl: null, error: "", initialized: false,
   loading: true, managedFacilityCategoryIds: [], managedIssueCategoryIds: [], permissions: [],
   roleLoading: false, roles: [], setupCompleted: false,
   startupError: "", startupPhase: "session", startupSteps: ["session"], user: null, userRole: "user",
 };
 
-const listeners = new Set<() => void>();
-let state: SessionState = initialSessionState;
+export const useSessionStore = create<SessionState>(() => initialSessionState);
 
-export function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
+export const getSessionState = useSessionStore.getState;
 
 export function patch(next: Partial<SessionState>) {
-  const startupSteps = next.startupSteps ?? (next.startupPhase === "session"
-    ? ["session"] as const
-    : next.startupPhase && next.startupPhase !== state.startupPhase
-      ? [...state.startupSteps, next.startupPhase]
-      : state.startupSteps);
-  state = { ...state, ...next, startupSteps };
-  listeners.forEach((listener) => listener());
+  useSessionStore.setState((state) => ({
+    ...next,
+    startupSteps: next.startupSteps ?? (next.startupPhase === "session"
+      ? ["session"]
+      : next.startupPhase && next.startupPhase !== state.startupPhase
+        ? [...state.startupSteps, next.startupPhase]
+        : state.startupSteps),
+  }));
 }
-
-export function getSessionState() { return state; }

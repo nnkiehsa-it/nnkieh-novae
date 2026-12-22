@@ -1,3 +1,5 @@
+import { create } from "zustand";
+
 interface UnsavedChanges {
   busy?: boolean;
   count: number;
@@ -6,13 +8,10 @@ interface UnsavedChanges {
 
 const empty: UnsavedChanges = { count: 0, discard: () => undefined };
 
-let current = empty;
 const drafts = new Map<symbol, UnsavedChanges & { group?: string }>();
-const listeners = new Set<() => void>();
 
-function publish() {
-  for (const listener of listeners) listener();
-}
+/** What every registered draft adds up to. */
+export const useUnsavedSummary = create<UnsavedChanges>(() => empty);
 
 /**
  * What the screen would lose if the reader left right now.
@@ -24,12 +23,11 @@ function publish() {
 export function setUnsavedChanges(next: UnsavedChanges | null, owner: symbol, group?: string) {
   if (next && (next.count > 0 || next.busy)) drafts.set(owner, { ...next, group });
   else drafts.delete(owner);
-  current = summarize([...drafts.values()]);
-  publish();
+  useUnsavedSummary.setState(summarize([...drafts.values()]), true);
 }
 
 export function getUnsavedChanges(group?: string) {
-  return group === undefined ? current : summarize([...drafts.values()].filter((draft) => draft.group === group));
+  return group === undefined ? useUnsavedSummary.getState() : summarize([...drafts.values()].filter((draft) => draft.group === group));
 }
 
 function summarize(entries: UnsavedChanges[]): UnsavedChanges {
@@ -37,12 +35,5 @@ function summarize(entries: UnsavedChanges[]): UnsavedChanges {
     busy: entries.some((draft) => draft.busy),
     count: entries.reduce((total, draft) => total + draft.count, 0),
     discard: () => { for (const draft of entries) draft.discard(); },
-  };
-}
-
-export function subscribeUnsavedChanges(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
   };
 }

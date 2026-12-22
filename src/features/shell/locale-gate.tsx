@@ -27,13 +27,13 @@ export function LocaleGate({ children }: { children: React.ReactNode }) {
         </div>
         <ListGroup role="radiogroup">
           {choices.map(([value, label]) => (
-            <ChoiceRow key={value} label={label} onSelect={() => setLocale(value)} selected={locale === value} />
+            <ChoiceRow key={value} label={label} onSelect={() => void setLocale(value)} selected={locale === value} />
           ))}
         </ListGroup>
         <Button
           className="w-full"
           onClick={() => {
-            setLocale(locale);
+            void setLocale(locale);
             setAsking(false);
           }}
           size="lg"

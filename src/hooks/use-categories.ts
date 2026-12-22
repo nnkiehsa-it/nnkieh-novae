@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { create } from "zustand";
 import { getCategoryCatalog } from "@/services/categories";
 import { fetchSessionBootstrap } from "@/services/session";
 import type {
@@ -9,12 +9,15 @@ import type {
 } from "@/types/categories";
 import { IMAGE_COMPRESSION, IMAGE_UPLOAD_LIMITS } from "@shared/rate-limits.ts";
 
-interface CategoryState {
-  error: string;
+interface Catalog {
   facilityCategories: FacilityCategoryConfig[];
   features: PlatformFeatures;
-  issueCategories: IssueCategoryConfig[];
   imageUploads: ImageUploadSettings;
+  issueCategories: IssueCategoryConfig[];
+}
+
+interface CategoryState extends Catalog {
+  error: string;
   loaded: boolean;
   loading: boolean;
 }
@@ -33,7 +36,6 @@ const defaultImageUploads: ImageUploadSettings = {
   webpQuality: IMAGE_COMPRESSION.webpQuality,
 };
 
-const listeners = new Set<() => void>();
 const initialCategoryState: CategoryState = {
   error: "",
   facilityCategories: [],
@@ -43,119 +45,66 @@ const initialCategoryState: CategoryState = {
   loaded: false,
   loading: false,
 };
-let state: CategoryState = initialCategoryState;
+const useCategoryStore = create<CategoryState>(() => initialCategoryState);
 let loadPromise: Promise<void> | null = null;
 let catalogVersion = 0;
 let imageSettingsVersion = 0;
 
-function emit() {
-  listeners.forEach((listener) => listener());
+const sorted = <T extends { sortOrder: number }>(categories: readonly T[]) =>
+  [...categories].sort((a, b) => a.sortOrder - b.sortOrder);
+
+/** Stores the parts of a catalog that were read; a part left out keeps its value. */
+function storeCatalog(next: Partial<Catalog>, status: Partial<CategoryState> = {}) {
+  useCategoryStore.setState((state) => ({
+    ...status,
+    facilityCategories: next.facilityCategories ? sorted(next.facilityCategories) : state.facilityCategories,
+    features: next.features ?? state.features,
+    imageUploads: next.imageUploads ?? state.imageUploads,
+    issueCategories: next.issueCategories ? sorted(next.issueCategories) : state.issueCategories,
+  }));
 }
 
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
+const LOADED = { error: "", loaded: true, loading: false };
 
-function replaceCatalog(next: {
-  features: PlatformFeatures;
-  issueCategories: IssueCategoryConfig[];
-  facilityCategories: FacilityCategoryConfig[];
-  imageUploads: ImageUploadSettings;
-}) {
-  state = {
-    ...state,
-    error: "",
-    facilityCategories: [...next.facilityCategories].sort(
-      (a, b) => a.sortOrder - b.sortOrder,
-    ),
-    features: { ...next.features },
-    imageUploads: { ...next.imageUploads },
-    issueCategories: [...next.issueCategories].sort(
-      (a, b) => a.sortOrder - b.sortOrder,
-    ),
-    loaded: true,
-    loading: false,
-  };
-  emit();
-}
-
-function mergeCatalog(next: Partial<{
-  features: PlatformFeatures;
-  issueCategories: IssueCategoryConfig[];
-  facilityCategories: FacilityCategoryConfig[];
-  imageUploads: ImageUploadSettings;
-}>) {
-  state = {
-    ...state,
-    ...(next.facilityCategories
-      ? { facilityCategories: [...next.facilityCategories].sort((a, b) => a.sortOrder - b.sortOrder) }
-      : {}),
-    ...(next.features ? { features: { ...next.features } } : {}),
-    ...(next.imageUploads ? { imageUploads: { ...next.imageUploads } } : {}),
-    ...(next.issueCategories
-      ? { issueCategories: [...next.issueCategories].sort((a, b) => a.sortOrder - b.sortOrder) }
-      : {}),
-  };
-  emit();
-}
-
-export function seedCategoryCatalog(next: {
-  features: PlatformFeatures;
-  issueCategories: IssueCategoryConfig[];
-  facilityCategories: FacilityCategoryConfig[];
-  imageUploads: ImageUploadSettings;
-}) {
+export function seedCategoryCatalog(next: Catalog) {
   catalogVersion += 1;
   imageSettingsVersion += 1;
-  replaceCatalog(next);
+  storeCatalog(next, LOADED);
 }
 
 export function seedImageUploadSettings(imageUploads: ImageUploadSettings) {
   imageSettingsVersion += 1;
-  state = { ...state, imageUploads: { ...imageUploads } };
-  emit();
+  storeCatalog({ imageUploads });
 }
 
 export async function ensureCategoryCatalog(force = false) {
-  if (!force && state.loaded) return;
+  if (!force && useCategoryStore.getState().loaded) return;
   if (!force && loadPromise) return await loadPromise;
-  state = { ...state, error: "", loading: true };
-  emit();
+  useCategoryStore.setState({ error: "", loading: true });
   const version = ++catalogVersion;
   const imageVersion = imageSettingsVersion;
   const current = () => version === catalogVersion;
+  // Image settings saved while this read was under way are newer than its answer.
+  const withoutOverriddenImages = (catalog: Partial<Catalog>) =>
+    imageVersion === imageSettingsVersion ? catalog : { ...catalog, imageUploads: undefined };
   let request!: Promise<void>;
   request = (async () => {
     try {
       if (!force) {
         const bootstrap = await fetchSessionBootstrap();
-        if (current()) replaceCatalog({
-          ...bootstrap.catalog,
-          imageUploads: imageVersion === imageSettingsVersion ? bootstrap.catalog.imageUploads : state.imageUploads,
-        });
+        if (current()) storeCatalog(withoutOverriddenImages(bootstrap.catalog), LOADED);
         return;
       }
       await getCategoryCatalog({ onCatalog: (panel) => {
-        if (current()) mergeCatalog(imageVersion === imageSettingsVersion ? panel : { ...panel, imageUploads: undefined });
+        if (current()) storeCatalog(withoutOverriddenImages(panel));
       } });
-      if (current()) {
-        state = { ...state, loaded: true };
-        emit();
-      }
+      if (current()) useCategoryStore.setState({ loaded: true });
     } catch (error) {
       if (!current()) return;
-      state = {
-        ...state,
-        error: error instanceof Error ? error.message : "common.loadFailed",
-      };
-      emit();
+      useCategoryStore.setState({ error: error instanceof Error ? error.message : "common.loadFailed" });
       throw error;
     } finally {
-      if (current()) {
-        state = { ...state, loading: false };
-        emit();
-      }
+      if (current()) useCategoryStore.setState({ loading: false });
       if (loadPromise === request) loadPromise = null;
     }
   })();
@@ -166,66 +115,53 @@ export async function ensureCategoryCatalog(force = false) {
 export function clearCategoryCatalog() {
   catalogVersion += 1;
   imageSettingsVersion += 1;
-  state = {
-    error: "",
-    facilityCategories: [],
-    features: defaultFeatures,
-    issueCategories: [],
-    imageUploads: defaultImageUploads,
-    loaded: false,
-    loading: false,
-  };
+  useCategoryStore.setState(initialCategoryState, true);
   loadPromise = null;
-  emit();
 }
 
 export function findIssueCategory(categoryId: string | null | undefined) {
   return (
-    state.issueCategories.find((category) => category.id === categoryId) ?? null
+    useCategoryStore.getState().issueCategories.find((category) => category.id === categoryId) ?? null
   );
 }
 
 export function findFacilityCategory(categoryId: string | null | undefined) {
   return (
-    state.facilityCategories.find((category) => category.id === categoryId) ??
+    useCategoryStore.getState().facilityCategories.find((category) => category.id === categoryId) ??
     null
   );
 }
 
 export function getDefaultIssueCategoryId() {
   return (
-    state.issueCategories.find((category) => category.isDefault)?.id ??
-    state.issueCategories[0]?.id ??
+    useCategoryStore.getState().issueCategories.find((category) => category.isDefault)?.id ??
+    useCategoryStore.getState().issueCategories[0]?.id ??
     ""
   );
 }
 
 export function getDefaultFacilityCategoryId() {
   return (
-    state.facilityCategories.find((category) => category.isDefault)?.id ??
-    state.facilityCategories[0]?.id ??
+    useCategoryStore.getState().facilityCategories.find((category) => category.isDefault)?.id ??
+    useCategoryStore.getState().facilityCategories[0]?.id ??
     ""
   );
 }
 
 export function getIssueCategorySnapshot() {
-  return [...state.issueCategories];
+  return [...useCategoryStore.getState().issueCategories];
 }
 
 export function getPlatformFeaturesSnapshot() {
-  return { ...state.features };
+  return { ...useCategoryStore.getState().features };
 }
 
 export function getImageUploadSettingsSnapshot() {
-  return { ...state.imageUploads };
+  return { ...useCategoryStore.getState().imageUploads };
 }
 
 export function useCategories() {
-  const snapshot = useSyncExternalStore(
-    subscribe,
-    () => state,
-    () => initialCategoryState,
-  );
+  const snapshot = useCategoryStore();
   return {
     ...snapshot,
     activeFacilityCategories: snapshot.facilityCategories,

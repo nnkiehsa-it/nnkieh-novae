@@ -18,7 +18,12 @@ interface AppLocationState {
 export interface AppRouter {
   navigate(to: string, options?: { replace?: boolean; state?: AppLocationState }): Promise<void>;
   readonly state: { location: AppRouterLocation };
-  subscribe(listener: (state: { location: AppRouterLocation }) => void): () => void;
+  subscribe(listener: (state: AppRouterState) => void): () => void;
+}
+
+interface AppRouterState {
+  blockers?: ReadonlyMap<string, { state: string }>;
+  location: AppRouterLocation;
 }
 
 interface AppRouterLocation {
@@ -46,7 +51,9 @@ export function bindRouter(next: AppRouter | null) {
   router = next;
   setRequested(null);
   let shown = next?.state.location;
-  unsubscribe = next?.subscribe(({ location }) => {
+  unsubscribe = next?.subscribe(({ blockers, location }) => {
+    // A navigation held back by an unsaved draft is not on its way anywhere.
+    if (blockers && [...blockers.values()].some((blocker) => blocker.state === "blocked")) setRequested(null);
     if (location === shown) return;
     shown = location;
     setRequested(null);
