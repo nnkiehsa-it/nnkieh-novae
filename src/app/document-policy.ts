@@ -18,7 +18,6 @@ const SCRIPT_HOSTS = [
   "https://www.google.com/recaptcha/",
   "https://www.gstatic.com/recaptcha/",
   "https://challenges.cloudflare.com/",
-  "https://unpkg.com",
 ];
 
 const LOCAL_HOSTS = ["http://127.0.0.1:*", "http://localhost:*"];
@@ -45,7 +44,7 @@ export function contentSecurityPolicy({ bootScriptHash, local = false }: { bootS
   return [
     "default-src 'self'",
     `script-src 'self' 'sha256-${bootScriptHash}' 'strict-dynamic' 'wasm-unsafe-eval' ${SCRIPT_HOSTS.join(" ")}`,
-    "style-src 'self' 'unsafe-inline' https://unpkg.com",
+    "style-src 'self' 'unsafe-inline'",
     "font-src 'self' data:",
     `img-src 'self' data: blob: https:${localImages}`,
     `connect-src 'self' https: wss:${localConnections}`,

@@ -8,9 +8,12 @@ import type { useComposerDraft } from "@/hooks/use-composer-draft";
 import type { useImageAttachments } from "@/hooks/use-image-attachments";
 import { Button } from "@/ui/button";
 import { ConfirmDialog } from "@/ui/confirm-dialog";
+import { Skeleton } from "@/ui/feedback";
 import { Input } from "@/ui/field";
 import { AddImagesButton, AttachmentGrid } from "./attachments";
-import { MarkdownEditor } from "./markdown-editor";
+
+/** The editor is the heaviest part of a composer, so the rest of it shows first. */
+const MarkdownEditor = React.lazy(async () => ({ default: (await import("./markdown-editor")).MarkdownEditor }));
 
 /** A label with a running count against its limit. */
 export function CountedLabel({ count, htmlFor, id, label, limit }: { count: number; htmlFor?: string; id?: string; label: string; limit: number }) {
@@ -91,16 +94,17 @@ export function Composer({ body, busy, children, draft, images, onSubmit, submit
         </div>
         <div className="grid min-w-0 gap-2">
           <CountedLabel count={body.value.length} htmlFor={"composer-content"} id={"composer-content-count"} label={body.label} limit={INPUT_LIMITS.content} />
-          <MarkdownEditor
-            ariaDescribedBy={"composer-content-count"}
-            ariaLabel={body.label}
-            content={body.value}
-            id={"composer-content"}
-            maxLength={INPUT_LIMITS.content}
-            onChange={body.onChange}
-            onPickImages={images.maxImages > 0 ? (files) => void images.pick(files) : undefined}
-            placeholder={body.placeholder}
-          />
+          <React.Suspense fallback={<Skeleton className="h-65 rounded-tile" />}>
+            <MarkdownEditor
+              ariaDescribedBy={"composer-content-count"}
+              ariaLabel={body.label}
+              content={body.value}
+              id={"composer-content"}
+              onChange={body.onChange}
+              onPickImages={images.maxImages > 0 ? (files) => void images.pick(files) : undefined}
+              placeholder={body.placeholder}
+            />
+          </React.Suspense>
           {body.value.length > INPUT_LIMITS.content ? (
             <p className="px-1 text-sm text-danger" role="alert">{t("markdown.contentTooLong", { count: INPUT_LIMITS.content })}</p>
           ) : null}

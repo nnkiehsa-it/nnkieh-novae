@@ -13,6 +13,7 @@
     "browserslist": "4.28.7",
     "cross-spawn": "7.1.2",
     "js-yaml": "4.3.2",
+    "marked": "18.4.2",
     "postcss-selector-parser": "6.1.5",
     "re2js": "2.8.7",
     "sharp": "0.35.6",
@@ -98,7 +99,6 @@
     "sonner": "2.0.8",
     "tailwind-merge": "^3.7.3",
     "valibot": "1.6.0",
-    "vditor": "4.0.1",
     "zustand": "5.1.1"
   },
   "devDependencies": {
