@@ -1,9 +1,12 @@
 import * as React from "react";
 import { Dialog } from "radix-ui";
-import { ImageBroken, MagnifyingGlassPlus } from "@phosphor-icons/react/ssr";
+import { ImageBroken, MagnifyingGlassPlus, X } from "@phosphor-icons/react/ssr";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
+import { Button } from "./button";
 import { useDecodedImage } from "./use-decoded-image";
+
+const ZoomableImage = React.lazy(async () => ({ default: (await import("./zoomable-image")).ZoomableImage }));
 
 /** An image that stays hidden behind a placeholder until it has decoded. */
 export function DecodedImage({
@@ -101,7 +104,7 @@ export function ImageTile({ actions, alt, disabled = false, height, onOpen, plac
   );
 }
 
-/** One image at the size of the screen. */
+/** One image at the size of the screen, to be looked at closely. */
 export function ImageLightbox({ alt, height, onOpenChange, open, src, width }: {
   alt: string;
   height?: number;
@@ -110,26 +113,21 @@ export function ImageLightbox({ alt, height, onOpenChange, open, src, width }: {
   src?: string;
   width?: number;
 }) {
+  const { t } = useI18n();
   return (
     <Dialog.Root onOpenChange={onOpenChange} open={open}>
       <Dialog.Portal>
         <Dialog.Overlay className="scrim fixed inset-0 z-50 bg-[var(--scrim)] backdrop-blur-md" />
-        <Dialog.Content
-          aria-describedby={undefined}
-          className="dialog-surface fixed inset-0 z-50 grid place-items-center p-4 outline-none"
-          onClick={() => onOpenChange(false)}
-        >
+        <Dialog.Content aria-describedby={undefined} className="dialog-surface fixed inset-0 z-50 outline-none">
           <Dialog.Title className="sr-only">{alt}</Dialog.Title>
           {src ? (
-            <DecodedImage
-              alt={alt}
-              className="max-h-[calc(100svh-2rem)] max-w-full rounded-tile object-contain"
-              containerClassName="max-w-[min(100%,70rem)] place-items-center"
-              height={height}
-              src={src}
-              width={width}
-            />
+            <React.Suspense>
+              <ZoomableImage alt={alt} height={height} onDismiss={() => onOpenChange(false)} src={src} width={width} />
+            </React.Suspense>
           ) : null}
+          <Dialog.Close asChild>
+            <Button aria-label={t("common.close")} className="absolute right-[var(--gutter)] top-[calc(var(--safe-top)+1rem)]" size="icon"><X weight="bold" /></Button>
+          </Dialog.Close>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

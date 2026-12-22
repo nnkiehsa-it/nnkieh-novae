@@ -58,9 +58,9 @@ export function Markdown({ className, content, fallbackAlt, plainText = false }:
       ) : null}
       {text ? (
         plainText ? (
-          <p className="whitespace-pre-wrap break-words text-[0.9375rem] leading-relaxed text-ink">{text}</p>
+          <p data-selectable className="whitespace-pre-wrap break-words text-[0.9375rem] leading-relaxed text-ink">{text}</p>
         ) : (
-          <div className="markdown-body break-words text-base leading-7 text-ink" dangerouslySetInnerHTML={{ __html: html }} />
+          <div data-selectable className="markdown-body break-words text-base leading-7 text-ink" dangerouslySetInnerHTML={{ __html: html }} />
         )
       ) : null}
       <ImageLightbox

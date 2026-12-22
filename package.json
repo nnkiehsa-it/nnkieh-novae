@@ -110,7 +110,6 @@
     "@eslint/js": "10.0.1",
     "@serwist/vite": "9.6.0",
     "@tailwindcss/postcss": "4.3.5",
-    "@tailwindcss/typography": "0.5.20",
     "@types/node": "26.6.12",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.4",

@@ -236,6 +236,19 @@ for (const key of directlyTranslatedKeys) {
     errors.push(`t(...) references a missing locale key: ${key}`);
 }
 
+// A message nobody asks for is still downloaded by everybody. A key built from
+// a template counts as used when a template starts with its prefix.
+const messageSources = [
+  ...sourceFiles,
+  ...(await listSourceFiles(path.join(root, "shared"))),
+];
+const messageSource = (await Promise.all(messageSources.map((file) => readFile(file, "utf8")))).join("\n");
+const builtPrefixes = [...messageSource.matchAll(/`((?:[A-Za-z]+\.)+)\$\{/gu)].map((match) => match[1]);
+for (const key of zh.messages.keys()) {
+  if (messageSource.includes(`"${key}"`) || messageSource.includes(`'${key}'`)) continue;
+  if (!builtPrefixes.some((prefix) => key.startsWith(prefix))) errors.push(`Locale key is never used: ${key}`);
+}
+
 if (errors.length) {
   console.error([...new Set(errors)].join("\n"));
   process.exit(1);

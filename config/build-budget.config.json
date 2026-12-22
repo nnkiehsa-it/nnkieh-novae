@@ -1,8 +1,8 @@
 {
-  "maxRouteCssUiBytes": 262144,
-  "maxRouteCssGzipBytes": 163840,
-  "maxCssChunkGzipBytes": 131072,
-  "maxRouteJsGzipBytes": 589824,
+  "maxRouteCssUiBytes": 98304,
+  "maxRouteCssGzipBytes": 24576,
+  "maxCssChunkGzipBytes": 98304,
+  "maxRouteJsGzipBytes": 491520,
   "cssFontFaceBytes": 327680,
   "fontBytes": 8388608,
   "jsBytes": 3145728

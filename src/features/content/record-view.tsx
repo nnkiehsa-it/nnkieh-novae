@@ -77,7 +77,7 @@ export function RecordHeader({ actions, chips, meta, title }: {
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">{chips}</div>
         {actions}
       </div>
-      <h1 className="text-balance text-2xl font-semibold leading-tight tracking-tight md:text-[1.75rem]">{title}</h1>
+      <h1 data-selectable className="text-balance text-2xl font-semibold leading-tight tracking-tight md:text-[1.75rem]">{title}</h1>
       {meta ? <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-ink-muted">{meta}</div> : null}
     </header>
   );
