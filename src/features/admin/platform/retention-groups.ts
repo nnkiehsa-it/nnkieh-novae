@@ -1,3 +1,4 @@
+import type { PLATFORM_SECTIONS } from "@/lib/admin-sections";
 import type { DataRetentionSettings } from "@/types/categories";
 
 type RetentionKey = keyof DataRetentionSettings;
@@ -19,8 +20,7 @@ export function retentionLabelKey(key: string) {
  */
 export const RETENTION_GROUPS: ReadonlyArray<{
   items: RetentionItem[];
-  titleKey: string;
-  value: string;
+  value: keyof typeof PLATFORM_SECTIONS;
   detailKey: string;
 }> = [
   {
@@ -30,7 +30,6 @@ export const RETENTION_GROUPS: ReadonlyArray<{
       { enableKey: "announcementsEnabled", key: "announcementsDays", unit: "days" },
       { enableKey: "notificationsEnabled", key: "notificationsDays", unit: "days" },
     ],
-    titleKey: "ui.admin.retentionContent",
     value: "retention-content", detailKey: "admin.summary.retentionContent",
   },
   {
@@ -41,7 +40,6 @@ export const RETENTION_GROUPS: ReadonlyArray<{
       { key: "inactivePushTokensDays", unit: "days" },
       { key: "pushTokenConfirmationDays", unit: "days" },
     ],
-    titleKey: "ui.admin.retentionPrivacy",
     value: "retention-privacy", detailKey: "admin.summary.retentionPrivacy",
   },
   {
@@ -53,7 +51,6 @@ export const RETENTION_GROUPS: ReadonlyArray<{
       { key: "backgroundJobCompletedDays", unit: "days" },
       { key: "backgroundJobFailedDays", unit: "days" },
     ],
-    titleKey: "ui.admin.retentionOperations",
     value: "retention-operations", detailKey: "admin.summary.retentionOperations",
   },
   {
@@ -63,7 +60,6 @@ export const RETENTION_GROUPS: ReadonlyArray<{
       { key: "categoryConfigurationAuditDays", unit: "days" },
       { key: "accessAssignmentAuditDays", unit: "days" },
     ],
-    titleKey: "ui.admin.retentionAudit",
     value: "retention-audit", detailKey: "admin.summary.retentionAudit",
   },
   {
@@ -72,7 +68,6 @@ export const RETENTION_GROUPS: ReadonlyArray<{
       { key: "unattachedUploadHours", unit: "hours" },
       { key: "failedUploadHours", unit: "hours" },
     ],
-    titleKey: "ui.admin.retentionUploads",
     value: "retention-uploads", detailKey: "admin.summary.retentionUploads",
   },
 ];

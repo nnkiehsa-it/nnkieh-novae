@@ -45,15 +45,17 @@ export function PageHeader({ actions, back, className, description, title }: {
       <span className="truncate text-[0.9375rem] font-semibold">{title}</span>
     </div>
     <header className={cn("grid gap-4", className)}>
-      {back ? (
-        <Button asChild className="justify-self-start" size="icon-sm">
-          <AppLink aria-label={back.label} href={back.href}><CaretLeft weight="bold" /></AppLink>
-        </Button>
-      ) : null}
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-        <div className="min-w-0">
-          <h1 ref={titleRef} className="text-balance text-2xl font-bold leading-tight tracking-tight md:text-[1.75rem]">{title}</h1>
-          {description ? <p className="mt-1 max-w-2xl text-[0.9375rem] leading-relaxed text-ink-muted">{description}</p> : null}
+        <div className={cn("min-w-0", back && "flex items-center gap-3")}>
+          {back ? (
+            <Button asChild size="icon-sm">
+              <AppLink aria-label={back.label} href={back.href}><CaretLeft weight="bold" /></AppLink>
+            </Button>
+          ) : null}
+          <div className="min-w-0">
+            <h1 ref={titleRef} className="text-balance text-2xl font-bold leading-tight tracking-tight md:text-[1.75rem]">{title}</h1>
+            {description ? <p className="mt-1 max-w-2xl text-[0.9375rem] leading-relaxed text-ink-muted">{description}</p> : null}
+          </div>
         </div>
         {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
       </div>

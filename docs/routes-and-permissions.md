@@ -9,7 +9,7 @@
 | Route | 用途 | 額外條件 |
 | --- | --- | --- |
 | `/` | 入口 redirect | 直接轉到 `/home` |
-| `/home` | 功能入口與全分類活動概覽 | 已登入並完成首次設定 |
+| `/home` | 待辦、最新公告與全分類活動概覽 | 已登入並完成首次設定 |
 | `/feed` | 所有提案的內容動態 | `issues` feature 必須開啟 |
 | `/login` | Google 登入與 session restore | 公開頁面 |
 | `/setup` | 語言與初始 category 設定 | 未完成 setup；只有平台管理員可編輯，其他人看到等待狀態 |
@@ -33,7 +33,7 @@
 | `/admin/system` | 營運狀態、失敗與重試 | 管理身分；後端依操作檢查 permission |
 | `/admin/policies` | 執行期操作政策 | 管理身分；後端依操作檢查 permission |
 
-管理頁已拆成各自儲存的獨立路由。舊 `/dashboard`、`/admin/management`、`/admin/categories` 與 `/admin/access` 不再提供，也沒有相容 redirect；新增導覽應使用 `src/lib/admin-routes.ts` 的路由表。
+管理頁已拆成各自儲存的獨立路由，導覽則合併成總覽、內容與分類、人員與權限（含稽核）、平台設定（含運行政策）、系統運作五區；同一區的頁面列在同一份選單裡，切換時仍各自檢查權限與未儲存的變更。舊 `/dashboard`、`/admin/management`、`/admin/categories` 與 `/admin/access` 不再提供，也沒有相容 redirect；新增導覽應使用 `src/lib/admin-routes.ts` 的路由表。
 
 `issues` 或 `facilities` feature 關閉時，對應 route family 由 `FeatureRouteGuard` 轉到 `/announcements`。公告、通知與設定不受這兩個 feature flag 影響。
 

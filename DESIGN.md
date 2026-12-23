@@ -1,16 +1,16 @@
 # Novae design system
 
-Two themes, following the system unless the reader picks one. Dark is a deep
-navy canvas that lightens toward the bottom of the screen; light is a flat pale
-blue-grey. Opaque panels float on both, with a single emphatic fill — a white
-pill with near-black type, inverted in the light theme — for the current
+Two themes, following the system unless the reader picks one, built the same
+way: a flat canvas with opaque panels one step lighter than it. Dark is a
+near-black navy, light a pale blue-grey. There is a single emphatic fill — a
+white pill with near-black type, inverted in the light theme — for the current
 destination and the primary action.
 
 ## Sources
 
 | File | Owns |
 | --- | --- |
-| [src/ui/theme.css](src/ui/theme.css) | Every colour, radius, elevation and safe-area token, the canvas gradient, the `glass` material |
+| [src/ui/theme.css](src/ui/theme.css) | Every colour, radius, elevation and safe-area token, the surfaces of floating chrome and quiet buttons |
 | [src/ui](src/ui) | The primitives. Feature code composes these and never restates their styling |
 | [src/generated/motion-ladder.css](src/generated/motion-ladder.css), [src/lib/motion-timing.ts](src/lib/motion-timing.ts) | Durations and curves, from `config/motion.config.json` |
 | [src/features](src/features) | Screens and domain components, composed from `src/ui`; see `structure.md` for the map |
@@ -21,8 +21,8 @@ destination and the primary action.
 
 | Tailwind name | Use |
 | --- | --- |
-| `canvas` | The page behind everything; painted as `--canvas-gradient` by a fixed layer |
-| `surface` | Glass panels (`.glass` adds the blur) |
+| `canvas` | The page behind everything; one flat colour, painted on the root |
+| `surface` / `surface-hover` | Panels and floating chrome, always opaque; the hover state of a panel that is pressed as a whole |
 | `surface-raised` / `surface-pressed` | Tiles, fields and hover/press states inside a panel |
 | `surface-solid` | Opaque layers over the page: sheets, menus, popovers |
 | `ink` / `ink-muted` / `ink-faint` | Primary text, secondary text and values, placeholders and chevrons |
@@ -39,10 +39,11 @@ controls). Elevation: `shadow-panel`, `shadow-float`.
 
 - **Panel / Tile / SectionTitle** — content groups. A panel is the only card.
 - **Chip** — a short verb or state set in front of a line of text ("審核", "處理中").
-- **Button** — `primary` (white pill), `secondary` (glass), `ghost`, `danger`; every button is a pill.
+- **Button** — `primary` (white pill), `secondary` (the panel's surface with a hairline), `ghost`, `danger`; every button is a pill.
 - **Segmented** — mutually exclusive views; the white pill slides between options.
+- **SectionNav** — the sections of an administration screen: a Segmented control while they fit, a grouped menu beside the content (`lg`) when there are more than six, a Select where neither fits.
 - **Pane** — the content behind a Segmented control or any row of sibling views (feed views and categories, admin sections and tabs). A view further along slides in from the right, one before it from the left; nothing is remounted, so a view keeps its draft.
-- **PrimaryNav** — the primary destinations: a floating `dock` on phones, a `rail` in the glass sidebar from `md` up. The current one wears the white pill and its icon fills.
+- **PrimaryNav** — the primary destinations: a floating `dock` on phones, a `rail` in the sidebar from `md` up. The rail names each kind of record where the dock has one entry for all of them. The current one wears the white pill and its icon fills.
 - **ListGroup / ListRow** — settings-style rows: link, action, or label with a trailing control.
 - **Field / Input / Textarea / Switch / Avatar** — form controls and identity.
 - **Sheet** — bottom sheet on phones, centred panel from `md` up (`size="screen"` for records and composers: 86% of the screen's width and height, so it keeps the screen's proportions); every exit goes through `onOpenChange`, and `onClosed` fires once the exit has finished.
@@ -58,6 +59,7 @@ controls). Elevation: `shadow-panel`, `shadow-float`.
 - Icons are Phosphor (`@phosphor-icons/react/ssr`): `regular` at rest, `fill` for the selected state, `bold` for small glyphs such as chevrons.
 - Colour comes from tokens only. Emphasis comes from the white pill, not from hue.
 - A chip says what the reader could not assume: no chip for a normal state, or for the kind of record a list holds throughout.
+- A record card carries its state at the far end of the title row, counts a thing once, and offers only controls the reader can use.
 - Status colours describe state; they never become a control's theme.
 - Motion durations and curves come from the motion ladder; no raw `duration-*`, springs or inline easing.
 - Nothing appears or leaves on a single frame. Content that replaces a placeholder or joins a list wears `content-in`, a message that appears under a control wears `message-in`, a proportion bar wears `bar-in`, and a block that can also leave uses `Reveal` inside `AnimatePresence`. Switching between sibling views moves sideways through `Pane`, never up from below.

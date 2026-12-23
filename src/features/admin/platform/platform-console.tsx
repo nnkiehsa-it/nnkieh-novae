@@ -2,6 +2,7 @@ import { useAdminView } from "@/hooks/use-admin-view";
 import { usePlatformSettings } from "@/hooks/use-platform-settings";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { useI18n } from "@/i18n";
+import { PLATFORM_SECTIONS, sectionValues } from "@/lib/admin-sections";
 import { RETENTION_PRESETS } from "@/lib/admin-setting-presets";
 import type { DataRetentionSettings } from "@/types/categories";
 import { LoadingList } from "@/ui/page";
@@ -16,7 +17,7 @@ import { describeSettingKey } from "./setting-fields";
 
 const PRESETS = "retention";
 const IMAGES = "images";
-const VIEWS = [...RETENTION_GROUPS.map((group) => group.value), PRESETS, IMAGES];
+const VIEWS = sectionValues(PLATFORM_SECTIONS);
 const LIFECYCLE_GROUP = "retention-operations";
 
 /**
@@ -32,9 +33,6 @@ export function PlatformConsole() {
   const value = draft.value;
   const baseline = draft.baseline;
 
-  if (error) return <LoadError message={error} onRetry={() => void load()} />;
-  if (loading || !value) return <LoadingList label={t("common.loading")} rows={3} />;
-
   const setRetention = (key: keyof DataRetentionSettings, next: boolean | number) =>
     draft.update((current) => ({ ...current, retention: { ...current.retention, [key]: next } as DataRetentionSettings }));
   const group = RETENTION_GROUPS.find((candidate) => candidate.value === view);
@@ -47,22 +45,24 @@ export function PlatformConsole() {
         sections={[
           ...RETENTION_GROUPS.map((candidate) => ({
             detail: t(candidate.detailKey),
-            label: t(candidate.titleKey),
+            label: t(PLATFORM_SECTIONS[candidate.value]),
             unsaved: draft.changes.some((change) =>
               candidate.items.some((item) => change.key === `retention.${item.key}` || change.key === `retention.${item.enableKey}`)),
             value: candidate.value,
           })),
-          { detail: t("admin.summary.retention"), label: t("admin.retentionPresetsTitle"), value: PRESETS },
+          { detail: t("admin.summary.retention"), label: t(PLATFORM_SECTIONS[PRESETS]), value: PRESETS },
           {
             detail: t("admin.summary.images"),
-            label: t("ui.admin.imageUploads"),
+            label: t(PLATFORM_SECTIONS[IMAGES]),
             unsaved: draft.changes.some((change) => change.key.startsWith("imageUploads.")),
             value: IMAGES,
           },
         ]}
         value={view}
       >
-        {view === PRESETS ? (
+        {error ? <LoadError message={error} onRetry={() => void load()} /> : null}
+        {loading && !error ? <LoadingList label={t("common.loading")} rows={3} /> : null}
+        {value && view === PRESETS ? (
           <>
             <p className="px-1 text-sm leading-relaxed text-ink-muted">{t("admin.retentionPresetScope")}</p>
             <SettingPresets
@@ -73,7 +73,7 @@ export function PlatformConsole() {
             />
           </>
         ) : null}
-        {group ? (
+        {value && group ? (
           <RetentionRows
             footer={group.value === LIFECYCLE_GROUP ? t("admin.retentionLifecycleHelp") : undefined}
             items={group.items}
@@ -89,7 +89,7 @@ export function PlatformConsole() {
             value={value.retention}
           />
         ) : null}
-        {view === IMAGES ? (
+        {value && view === IMAGES ? (
           <ImageRows
             onChange={(key, next) => draft.update((current) => ({ ...current, imageUploads: { ...current.imageUploads, [key]: next } }))}
             onReplace={(imageUploads) => draft.update((current) => ({ ...current, imageUploads }))}

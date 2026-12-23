@@ -3,7 +3,7 @@ import { useAppLocation } from "@/hooks/use-app-location";
 import { usePermissionRedirect } from "@/hooks/use-permission-redirect";
 import { UnsavedChangesGuard } from "@/hooks/use-unsaved-changes";
 import { useI18n } from "@/i18n";
-import { ADMIN_ROUTES, allowedAdminRoutes, canEnterAdministration } from "@/lib/admin-routes";
+import { ADMIN_ROUTES, adminAreaOf, allowedAdminAreas, canEnterAdministration } from "@/lib/admin-routes";
 import { PageHeader } from "@/ui/page";
 import { Pane, useStepDirection } from "@/ui/pane";
 import { useAdminAccess } from "./admin-access";
@@ -24,8 +24,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const route = ADMIN_ROUTES.find((candidate) => candidate.href === pathname);
   const permitted = entered && (!route || route.allowed(access));
 
-  // The sections sit side by side in the nav's order, overview first.
-  const direction = useStepDirection(pathname, ["/admin", ...allowedAdminRoutes(access).map((section) => section.href)].indexOf(pathname));
+  // The areas sit side by side in the nav's order, overview first. Moving
+  // between the screens of one area is left to their own section list.
+  const area = adminAreaOf(pathname);
+  const step = area ?? "overview";
+  const direction = useStepDirection(step, [null, ...allowedAdminAreas(access).map((entry) => entry.area)].indexOf(area));
 
   usePermissionRedirect(entered);
   usePermissionRedirect(!entered || !route || route.allowed(access), "/admin");
@@ -34,10 +37,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     <div className="mx-auto grid w-full max-w-5xl grid-cols-[minmax(0,1fr)] gap-6 pb-8">
       <PageHeader back={{ href: "/settings", label: t("ui.common.back") }} title={t("admin.title")} />
       <AdminNav access={access} />
-      {/* A section the reader switches to slides in from its side of the
+      {/* An area the reader switches to slides in from its side of the
           nav, while the frame and its navigation stay where they are. */}
       {permitted ? (
-        <Pane className="grid min-w-0 gap-6" direction={direction} key={pathname} step={pathname}>
+        <Pane className="grid min-w-0 gap-6" direction={direction} key={step} step={step}>
           {children}
         </Pane>
       ) : null}
