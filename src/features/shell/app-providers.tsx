@@ -34,7 +34,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <MotionConfig reducedMotion="user" transition={timing("control")}>
+      <MotionConfig transition={timing("control")}>
         <TooltipProvider>
           <TurnstileProvider>
             <SessionProvider>

@@ -1,11 +1,14 @@
 import * as React from "react";
 import { useLocation } from "react-router";
-import { Bell, CaretUpDown, GearSix, House, ShieldCheck, SignOut, SquaresFour } from "@phosphor-icons/react/ssr";
+import { Bell, CaretUpDown, GearSix, House, Lightbulb, Megaphone, ShieldCheck, SignOut, SquaresFour, Wrench } from "@phosphor-icons/react/ssr";
 import { useI18n } from "@/i18n";
 import { canEnterAdministration } from "@/lib/admin-routes";
-import { hidesDock, primaryDestination } from "@/lib/route-hierarchy";
+import { feedHref, resolveFeedView } from "@/lib/feed-href";
+import { hidesDock, primaryDestination, sidebarDestination } from "@/lib/route-hierarchy";
 import { EdgeBlur } from "@/ui/edge-blur";
 import { cn } from "@/lib/utils";
+import { useAnnouncementNotice } from "@/hooks/use-announcement-notice";
+import { useCategories } from "@/hooks/use-categories";
 import { useNotificationBadge } from "@/hooks/use-notification-badge";
 import { usePushTokenHeartbeat } from "@/hooks/use-push-token-heartbeat";
 import { useSession } from "@/hooks/use-session";
@@ -52,32 +55,45 @@ function AccountMenu() {
 }
 
 /**
- * The signed-in frame: a glass sidebar beside the page on a wide screen, a
+ * The signed-in frame: a sidebar beside the page on a wide screen, a
  * floating dock beneath it on a phone.
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
   usePushTokenHeartbeat();
   const { t } = useI18n();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const { facilitiesEnabled, issuesEnabled } = useCategories();
   const unread = useNotificationBadge();
+  const newAnnouncement = useAnnouncementNotice();
   const dock = !hidesDock(pathname);
-  const items = React.useMemo<NavItem[]>(() => [
-    { href: "/home", icon: House, label: t("ui.nav.home") },
-    { href: "/feed", icon: SquaresFour, label: t("ui.nav.feed") },
-    { badge: unread, href: "/notifications", icon: Bell, label: t("ui.nav.notifications") },
-    { href: "/settings", icon: GearSix, label: t("ui.nav.settings") },
-  ], [t, unread]);
-  const active = primaryDestination(pathname);
+  // The sidebar has room to name each list; the dock keeps them behind one entry.
+  const { dockItems, railItems } = React.useMemo(() => {
+    const home: NavItem = { href: "/home", icon: House, label: t("ui.nav.home") };
+    const rest: NavItem[] = [
+      { badge: unread, href: "/notifications", icon: Bell, label: t("ui.nav.notifications") },
+      { href: "/settings", icon: GearSix, label: t("ui.nav.settings") },
+    ];
+    const lists: NavItem[] = [
+      ...(issuesEnabled ? [{ href: feedHref("issues"), icon: Lightbulb, label: t("ui.nav.issues") }] : []),
+      { badge: newAnnouncement, href: feedHref("announcements"), icon: Megaphone, label: t("ui.nav.announcements") },
+      ...(facilitiesEnabled ? [{ href: feedHref("facilities"), icon: Wrench, label: t("ui.nav.facilities") }] : []),
+    ];
+    return {
+      dockItems: [home, { badge: newAnnouncement, href: "/feed", icon: SquaresFour, label: t("ui.nav.feed") }, ...rest],
+      railItems: [home, ...lists, ...rest],
+    };
+  }, [facilitiesEnabled, issuesEnabled, newAnnouncement, t, unread]);
+  const view = resolveFeedView(new URLSearchParams(search).get("view"), { facilitiesEnabled, issuesEnabled });
 
   return (
     <div className="min-h-svh md:pl-70">
       <NotificationPrompt />
       <PushDevicesSheet />
-      <aside className="glass-float fixed inset-y-2 left-2 z-30 hidden w-64 flex-col gap-3 rounded-[1.5rem] px-3 pb-3 pt-5 md:flex">
+      <aside className="float-surface fixed inset-y-2 left-2 z-30 hidden w-64 flex-col gap-3 rounded-[1.5rem] px-3 pb-3 pt-5 md:flex">
         {/* Whose Novae this is, where Notion puts the workspace: the account
             menu opens settings, administration and sign-out from here. */}
         <AccountMenu />
-        <PrimaryNav activeHref={active} className="flex-1" items={items} label={t("ui.nav.primary")} variant="rail" />
+        <PrimaryNav activeHref={sidebarDestination(pathname, view)} className="flex-1" items={railItems} label={t("ui.nav.primary")} variant="rail" />
       </aside>
       <main
         className={cn(
@@ -102,7 +118,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
         inert={!dock}
       >
-        <PrimaryNav activeHref={active} items={items} label={t("ui.nav.primary")} variant="dock" />
+        <PrimaryNav activeHref={primaryDestination(pathname)} items={dockItems} label={t("ui.nav.primary")} variant="dock" />
       </div>
     </div>
   );

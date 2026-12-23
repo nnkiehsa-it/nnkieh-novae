@@ -125,7 +125,7 @@ Dashboard 的統計包含使用者、提案、留言、附議新增／移除與�
 
 ## 介面原則
 
-應用支援繁體中文與英文、亮暗色、鍵盤操作、reduced motion、手機 safe area 與 PWA standalone viewport。手機是主要使用情境；桌面則提供較密集的設定與管理畫面。
+應用支援繁體中文與英文、亮暗色、鍵盤操作、手機 safe area 與 PWA standalone viewport。手機是主要使用情境；桌面則提供較密集的設定與管理畫面。
 
 所有 domain copy 在 `src/i18n/messages/en` 與 `src/i18n/messages/zh-TW` 成對維護。`check:i18n` 會檢查 catalog shape、interpolation、API error reference、直接 `t()` key，以及 React source 裡未納管的漢字。
 

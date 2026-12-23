@@ -1,6 +1,7 @@
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ADMIN_ROUTES, allowedAdminRoutes, canEnterAdministration, type AdminAccess } from "@/lib/admin-routes";
+import { ADMIN_ROUTES, adminRouteFamily, allowedAdminAreas, allowedAdminRoutes, canEnterAdministration, type AdminAccess } from "@/lib/admin-routes";
+import { linkedSections } from "@/lib/admin-sections";
 import { AdminShell } from "@/features/admin/shell/admin-shell";
 import { render } from "./support/render";
 
@@ -60,6 +61,19 @@ describe("admin route table", () => {
       "/admin/policies": ["admin"],
       "/admin/system": ["admin"],
     });
+  });
+
+  it("shows six screens as four areas, each opening on the first screen the reader may see", () => {
+    const all: AdminAccess = { admin: true, categories: true, members: true, overview: true };
+    expect(allowedAdminAreas(all).map((area) => area.href)).toEqual(["/admin/content", "/admin/people", "/admin/platform", "/admin/system"]);
+    expect(allowedAdminAreas({ ...NONE, admin: true }).map((area) => area.href)).toEqual(["/admin/policies", "/admin/system"]);
+    expect(adminRouteFamily("/admin/audit", all).map((route) => route.href)).toEqual(["/admin/people", "/admin/audit"]);
+    expect(adminRouteFamily("/admin/platform", { ...NONE, categories: true }).map((route) => route.href)).toEqual(["/admin/platform"]);
+    expect(adminRouteFamily("/admin", all)).toEqual([]);
+  });
+
+  it("lists another screen's sections by the address each one opens at", () => {
+    expect(linkedSections("/admin/audit").map((section) => section.href)).toEqual(["/admin/audit", "/admin/audit?view=activity"]);
   });
 
   it("lets no one in without some administrative access", () => {

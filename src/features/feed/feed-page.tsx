@@ -1,10 +1,10 @@
 import { useI18n } from "@/i18n";
 import { findFacilityCategory, findIssueCategory, getDefaultFacilityCategoryId, useCategories } from "@/hooks/use-categories";
 import { getDefaultIssueRouteFilter, getIssueFilterOptions } from "@/constants/categories";
+import { useAnnouncementUnread } from "@/hooks/use-announcement-notice";
 import { useFeedUrlState } from "@/hooks/use-feed-url-state";
-import type { FeedView } from "@/lib/feed-href";
+import { resolveFeedView, type FeedView } from "@/lib/feed-href";
 import { AnnouncementFeed } from "@/features/announcements/announcement-feed";
-import { AnnouncementNotice } from "@/features/announcements/announcement-notice";
 import { FacilityFeed } from "@/features/facilities/facility-feed";
 import { CategoryChips } from "@/features/feed/feed-controls";
 import { IssueFeed } from "@/features/issues/issue-feed";
@@ -20,10 +20,10 @@ export function FeedPage() {
   const categories = useCategories();
   const { params, updateParams } = useFeedUrlState();
 
-  const defaultView: FeedView = categories.issuesEnabled ? "issues" : "announcements";
-  const requested = params.get("view");
-  const view: FeedView = requested === "facilities" && categories.facilitiesEnabled ? "facilities"
-    : requested === "announcements" ? "announcements" : defaultView;
+  const unread = useAnnouncementUnread();
+
+  const defaultView = resolveFeedView(null, categories);
+  const view = resolveFeedView(params.get("view"), categories);
   const requestedCategory = params.get("category");
   const issueFilter = requestedCategory && (requestedCategory === "my-proposals" || findIssueCategory(requestedCategory))
     ? requestedCategory : getDefaultIssueRouteFilter();
@@ -32,7 +32,7 @@ export function FeedPage() {
 
   const views: SegmentedOption<FeedView>[] = [
     ...(categories.issuesEnabled ? [{ label: t("ui.nav.issues"), value: "issues" as const }] : []),
-    { label: t("ui.nav.announcements"), value: "announcements" },
+    { badge: unread ? t("ui.announcement.noticeLabel") : undefined, label: t("ui.nav.announcements"), value: "announcements" },
     ...(categories.facilitiesEnabled ? [{ label: t("ui.nav.facilities"), value: "facilities" as const }] : []),
   ];
 
@@ -60,7 +60,7 @@ export function FeedPage() {
     step,
   };
 
-  // The view switch is the page's title, centred in each feed's pinned top bar.
+  // On a phone the view switch is the page's title, centred in each feed's pinned top bar.
   const viewSwitch = views.length > 1 ? (
     <Segmented
       label={t("ui.nav.feed")}
@@ -71,11 +71,10 @@ export function FeedPage() {
   ) : null;
 
   return (
-    <div className="grid gap-5">
-      <h1 className="sr-only">{t("ui.nav.feed")}</h1>
-      {view === "issues" ? <IssueFeed categoryControl={categoryControl} filter={issueFilter} key={issueFilter} notice={<AnnouncementNotice />} pane={pane} viewSwitch={viewSwitch} />
-        : view === "facilities" ? <FacilityFeed categoryControl={categoryControl} notice={<AnnouncementNotice />} pane={pane} viewSwitch={viewSwitch} />
-          : <AnnouncementFeed notice={<AnnouncementNotice />} pane={pane} viewSwitch={viewSwitch} />}
-    </div>
+    <>
+      {view === "issues" ? <IssueFeed categoryControl={categoryControl} filter={issueFilter} key={issueFilter} pane={pane} viewSwitch={viewSwitch} />
+        : view === "facilities" ? <FacilityFeed categoryControl={categoryControl} pane={pane} viewSwitch={viewSwitch} />
+          : <AnnouncementFeed pane={pane} viewSwitch={viewSwitch} />}
+    </>
   );
 }

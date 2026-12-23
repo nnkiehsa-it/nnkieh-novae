@@ -1,11 +1,12 @@
 /* Novae design tokens. A dark and a light theme, chosen by the system: a
-   gradient canvas with opaque surfaces floating on it.
+   flat canvas with opaque, lighter surfaces floating on it.
    Components read these through the Tailwind names declared in @theme below;
    nothing outside this file states a colour, radius or elevation of its own. */
 
 @theme inline {
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
   --color-surface-raised: var(--surface-raised);
   --color-surface-pressed: var(--surface-pressed);
   --color-surface-solid: var(--surface-solid);
@@ -31,21 +32,16 @@
 :root {
   color-scheme: dark;
 
-  --canvas: #121726;
-  --canvas-gradient:
-    radial-gradient(120% 60% at 15% 0%, rgb(92 108 160 / 16%), transparent 60%),
-    radial-gradient(80% 30% at 100% 62%, rgb(120 132 170 / 18%), transparent 70%),
-    /* The last stretch is flat and matches the root background: iOS can leave a
-       band at the foot of a short page that only the root background reaches. */
-    linear-gradient(180deg, #111624 0%, #181e2f 34%, #232a3f 62%, #343c53 86%, #343c53 100%);
+  /* Flat, like the light canvas: panels are told apart by being one step
+     lighter than what they stand on, not by a gradient or a shadow. */
+  --canvas: #0d101a;
 
-  --canvas-foot: #343c53;
-
-  /* Cards are opaque: text over a see-through card reads poorly. */
-  --surface: #0f1320;
-  --surface-raised: rgb(255 255 255 / 4.5%);
-  --surface-pressed: rgb(255 255 255 / 8%);
-  --surface-solid: #141929;
+  /* Every step is opaque: text over a see-through card reads poorly. */
+  --surface: #181c29;
+  --surface-hover: #1e2331;
+  --surface-raised: #222735;
+  --surface-pressed: #2b3040;
+  --surface-solid: #1b202e;
 
   --ink: #eef1f7;
   --ink-muted: #a4acbe;
@@ -62,9 +58,9 @@
   --caution: #e9b866;
   --info: #8fb2ff;
 
-  --elevation-panel: 0 1px 0 rgb(255 255 255 / 4%) inset, 0 12px 32px rgb(4 6 14 / 28%);
-  --elevation-float: 0 1px 0 rgb(255 255 255 / 6%) inset, 0 18px 48px rgb(4 6 14 / 45%);
-  --elevation-glass: 0 8px 30px rgb(0 0 0 / 8%);
+  --elevation-panel: 0 0 0 1px rgb(255 255 255 / 5%);
+  --elevation-float: 0 0 0 1px rgb(255 255 255 / 7%), 0 18px 48px rgb(0 0 0 / 50%);
+  --elevation-chrome: 0 8px 30px rgb(0 0 0 / 8%);
   --focus-ring: rgb(243 245 249 / 55%);
   --scrim: rgb(6 8 16 / 62%);
 
@@ -78,19 +74,16 @@
 }
 
 /* Light theme (`data-theme` is set before paint, see lib/theme): a pale
-   blue-grey canvas that deepens slightly toward the foot, white cards, and
-   the emphatic pill turned dark. */
+   blue-grey canvas, white cards, and the emphatic pill turned dark. */
 :root[data-theme="light"] {
   color-scheme: light;
 
-  /* A flat pale canvas; only the dark theme carries a gradient. */
-  --canvas: #e6edf7;
-  --canvas-gradient: none;
-  --canvas-foot: #eef3f9;
+  --canvas: #eef3f9;
 
   --surface: #ffffff;
-  --surface-raised: rgb(17 21 34 / 4.5%);
-  --surface-pressed: rgb(17 21 34 / 8%);
+  --surface-hover: #f8f9fb;
+  --surface-raised: #f3f4f7;
+  --surface-pressed: #e9ebf0;
   --surface-solid: #ffffff;
 
   --ink: #141826;
@@ -112,24 +105,19 @@
   --scrim: rgb(20 24 38 / 36%);
 }
 
-/* The gradient is painted on the root itself, never on a fixed layer: an
+/* The canvas is painted on the root itself, never on a fixed layer: an
    installed app on iOS 26 stops drawing fixed layers short of the screen's
    foot on a page too short to scroll, while the root's background always
    reaches it. `100vh` is the whole screen there (as before the redesign). */
 html {
   min-height: 100vh;
-  background-color: var(--canvas-foot);
-  background-image: var(--canvas-gradient);
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
+  background-color: var(--canvas);
 }
 
 /* A layer covering the whole screen as the app itself (the update screen)
    wears the same canvas the startup screen stands on. */
 .launch-canvas {
-  background-color: var(--canvas-foot);
-  background-image: var(--canvas-gradient);
-  background-size: 100% 100%;
+  background-color: var(--canvas);
 }
 
 body {
@@ -137,25 +125,19 @@ body {
   color: var(--ink);
 }
 
-.glass {
-  background: var(--surface);
-}
-
 /* Floating chrome (sidebar, dock, tab rails, save bar) and quiet buttons share
-   one glass: mostly white, with only a hint of the canvas showing through. */
+   the panels' own surface, told apart from what they float on by a hairline. */
 /* In the components layer, so a hover tint utility still wins. */
 @layer components {
-  .glass-float,
-  .glass-control {
-    background-color: color-mix(in oklab, var(--surface) 86%, transparent);
-    -webkit-backdrop-filter: blur(24px) saturate(1.6);
-    backdrop-filter: blur(24px) saturate(1.6);
+  .float-surface,
+  .control-surface {
+    background-color: var(--surface);
   }
-  .glass-float {
+  .float-surface {
     border: 1px solid color-mix(in oklab, var(--ink) 6%, transparent);
-    box-shadow: var(--elevation-glass);
+    box-shadow: var(--elevation-chrome);
   }
-  .glass-control {
+  .control-surface {
     border-color: color-mix(in oklab, var(--ink) 7%, transparent);
   }
 }

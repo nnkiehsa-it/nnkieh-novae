@@ -20,7 +20,7 @@ export function Gallery() {
 
   return (
     <div className="md:pl-64">
-      <aside className="glass fixed inset-y-3 left-3 z-30 hidden w-58 flex-col rounded-panel p-3 shadow-panel md:flex">
+      <aside className="bg-surface fixed inset-y-3 left-3 z-30 hidden w-58 flex-col rounded-panel p-3 shadow-panel md:flex">
         <div className="flex items-center gap-2 px-3 pb-6 pt-3 text-lg font-semibold"><Sparkle weight="fill" />Novae</div>
         {nav("rail")}
       </aside>

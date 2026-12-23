@@ -41,14 +41,22 @@ export function SearchControl({ applied, label, onQueryChange, onSearch, query }
 }
 
 /**
- * The pinned top of a feed: a round button on each side of the view switch,
- * like an app's top bar. Either side may be empty; the switch stays centred.
+ * The top of a feed. A phone pins it like an app's top bar: a round button on
+ * each side of the view switch, which stays centred when a side is empty. A
+ * wide screen switches views from the sidebar, so there the view's name leads
+ * and the buttons sit together at the other end.
  */
-export function FeedTopBar({ center, left, right }: { center: React.ReactNode; left?: React.ReactNode; right?: React.ReactNode }) {
+export function FeedTopBar({ left, right, title, viewSwitch }: {
+  left?: React.ReactNode;
+  right?: React.ReactNode;
+  title: string;
+  viewSwitch: React.ReactNode;
+}) {
   return (
-    <header className={cn(pinnedHeaderClass, "grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-2")}>
+    <header className={cn(pinnedHeaderClass, "grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-2 md:static md:flex")}>
+      <h1 className="sr-only md:not-sr-only md:flex-1 md:text-[1.75rem] md:font-bold md:leading-tight md:tracking-tight">{title}</h1>
       <div className="flex justify-start">{left}</div>
-      <div className="flex min-w-0 justify-center">{center}</div>
+      <div className="flex min-w-0 justify-center md:hidden">{viewSwitch}</div>
       <div className="flex justify-end">{right}</div>
     </header>
   );

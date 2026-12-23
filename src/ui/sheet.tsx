@@ -47,6 +47,7 @@ function useGrabber(onDismiss: () => void) {
  * `onOpenChange`, so a caller guarding unsaved work sees every exit.
  */
 export function Sheet({
+  actions,
   children,
   description,
   footer,
@@ -57,6 +58,8 @@ export function Sheet({
   size = "md",
   title,
 }: {
+  /** What can be done with the thing shown, beside the close button. */
+  actions?: React.ReactNode;
   children: React.ReactNode;
   description?: React.ReactNode;
   footer?: React.ReactNode;
@@ -124,6 +127,7 @@ export function Sheet({
                         <Dialog.Description className="mt-1 text-sm text-ink-muted">{description}</Dialog.Description>
                       ) : null}
                     </div>
+                    {actions}
                     <Dialog.Close asChild>
                       <Button aria-label={t("common.close")} className="relative" size="icon" variant="secondary"><X weight="bold" /></Button>
                     </Dialog.Close>

@@ -2,7 +2,7 @@ import * as React from "react";
 import { motion } from "motion/react";
 import { useI18n } from "@/i18n";
 import { useAppLocation } from "@/hooks/use-app-location";
-import { allowedAdminRoutes, type AdminAccess } from "@/lib/admin-routes";
+import { adminAreaOf, allowedAdminAreas, type AdminAccess } from "@/lib/admin-routes";
 import { timing } from "@/lib/motion-timing";
 import { cn } from "@/lib/utils";
 import { AppLink } from "@/ui/app-link";
@@ -10,8 +10,8 @@ import { AppLink } from "@/ui/app-link";
 const OVERVIEW_HREF = "/admin";
 
 /**
- * The sections of administration this reader may enter, as a rail of links.
- * It looks like a Segmented control, but each section has its own address.
+ * The areas of administration this reader may enter, as a rail of links. It
+ * looks like a Segmented control, but each area has an address of its own.
  */
 export function AdminNav({ access }: { access: AdminAccess }) {
   const { t } = useI18n();
@@ -19,19 +19,20 @@ export function AdminNav({ access }: { access: AdminAccess }) {
   const pillId = React.useId();
   const current = React.useRef<HTMLAnchorElement>(null);
   const items = [
-    { href: OVERVIEW_HREF, label: t("admin.overviewTitle") },
-    ...allowedAdminRoutes(access).map((route) => ({ href: route.href, label: t(route.labelKey) })),
+    { area: null, href: OVERVIEW_HREF, label: t("admin.overviewTitle") },
+    ...allowedAdminAreas(access).map(({ area, href, labelKey }) => ({ area, href, label: t(labelKey) })),
   ];
+  const currentArea = adminAreaOf(pathname);
 
   React.useEffect(() => {
     current.current?.scrollIntoView({ block: "nearest", inline: "center" });
-  }, [pathname]);
+  }, [currentArea]);
 
   return (
     <nav aria-label={t("admin.title")} className="min-w-0 max-w-full justify-self-start">
-      <ul className="glass-float flex max-w-full items-center gap-1 overflow-x-auto rounded-full p-1 [scrollbar-width:none]">
-        {items.map(({ href, label }) => {
-          const selected = href === pathname;
+      <ul className="float-surface flex max-w-full items-center gap-1 overflow-x-auto rounded-full p-1 [scrollbar-width:none]">
+        {items.map(({ area, href, label }) => {
+          const selected = area === currentArea;
           return (
             <li className="shrink-0" key={href}>
               <AppLink

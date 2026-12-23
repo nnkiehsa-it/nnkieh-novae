@@ -11,7 +11,7 @@ import { Pane, type PaneStep } from "@/ui/pane";
 import { IssueCard } from "./issue-card";
 
 /** Proposals in one category (or the reader's own), with status, search and order. */
-export function IssueFeed({ categoryControl, filter, notice, pane, viewSwitch }: { categoryControl: React.ReactNode; filter: string; notice?: React.ReactNode; pane: PaneStep; viewSwitch: React.ReactNode }) {
+export function IssueFeed({ categoryControl, filter, pane, viewSwitch }: { categoryControl: React.ReactNode; filter: string; pane: PaneStep; viewSwitch: React.ReactNode }) {
   const { t } = useI18n();
   const state = useIssueFeed(filter);
   const profiles = usePublicProfiles(state.feed.issues.map((issue) => issue.authorUid));
@@ -31,7 +31,6 @@ export function IssueFeed({ categoryControl, filter, notice, pane, viewSwitch }:
   return (
     <div className="grid gap-5">
       <FeedTopBar
-        center={viewSwitch}
         left={(
           <SearchControl
             applied={state.committedQuery}
@@ -46,8 +45,9 @@ export function IssueFeed({ categoryControl, filter, notice, pane, viewSwitch }:
             <AppLink href={composeHref}><Plus weight="bold" /></AppLink>
           </Button>
         )}
+        title={t("ui.nav.issues")}
+        viewSwitch={viewSwitch}
       />
-      {notice}
       <div className="grid gap-3">
         {categoryControl}
         <Pane className="grid gap-5" {...pane}>

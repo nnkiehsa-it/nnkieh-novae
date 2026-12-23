@@ -83,7 +83,7 @@ export function Discussion({ categoryId, comments, enabled = true, error, hasMor
         />
       </div>
 
-      <div className="glass overflow-hidden rounded-panel shadow-panel">
+      <div className="bg-surface overflow-hidden rounded-panel shadow-panel">
         {error ? (
           <div className="flex items-center justify-between gap-3 bg-danger/10 px-5 py-3">
             <p className="text-sm text-danger" role="alert">{error}</p>

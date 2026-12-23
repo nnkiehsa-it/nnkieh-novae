@@ -8,10 +8,9 @@ import { useIssueDetail } from "@/hooks/use-issue-detail";
 import { Discussion } from "@/features/content/discussion";
 import { Markdown } from "@/features/content/markdown";
 import { Author } from "@/features/content/person";
-import { RecordActions, RecordError, RecordHeader, RecordSkeleton, type RecordAction } from "@/features/content/record-view";
+import { RecordActions, RecordError, RecordHeader, RecordLayout, RecordSkeleton, type RecordAction } from "@/features/content/record-view";
 import { ResolutionNotice } from "@/features/content/resolution-notice";
 import { StatusChip, statusLabelKey } from "@/features/content/status";
-import { Chip } from "@/ui/chip";
 import { Switch } from "@/ui/switch";
 import { SupportPanel, Timeline } from "./issue-panels";
 import { ModerationSheet } from "./moderation-sheet";
@@ -35,59 +34,29 @@ export function IssueDetail() {
     : [];
 
   return (
-    <article className="grid gap-6">
-      <RecordHeader
-        actions={
-          <RecordActions
-            items={actions}
-            remove={issue.canDeleteIssue || detail.canManageIssue ? {
-              description: t("ui.issue.deleteDescription"),
-              label: t("ui.issue.delete"),
-              onConfirm: () => void detail.remove(),
-              status: detail.deleteFeedbackState,
-              title: t("ui.issue.deleteTitle"),
-            } : undefined}
-            shareTitle={issue.title}
-          />
-        }
-        chips={<><StatusChip domain="issue" status={detail.status} /><Chip>{getIssueCategoryLabel(issue.category)}</Chip></>}
-        meta={
-          <>
-            <span>{formatDate(issue.createdAt)}</span>
-            {issue.canViewAuthor && authorVisible ? <Author profile={detail.profile} /> : null}
-            {detail.canManageIssue && issue.canViewAuthor ? (
-              <label className="ml-auto flex cursor-pointer items-center gap-2 text-sm">
-                {t("issue.showAuthor")}
-                <Switch checked={authorVisible} onCheckedChange={(visible) => setAuthorHiddenFor(visible ? null : issue.id)} />
-              </label>
-            ) : null}
-          </>
-        }
-        title={issue.title}
-      />
-      {issue.content?.trim() ? <Markdown content={issue.content} fallbackAlt={issue.title} /> : null}
-      {notice ? (
-        <ResolutionNotice content={notice.content} fallbackAlt={t("ui.issue.resultAlt", { title: issue.title })} title={t(notice.title)} tone={notice.tone} />
-      ) : null}
-      <div className="grid gap-4 md:grid-cols-2">
-        {issue.supportEnabled ? (
-          <SupportPanel
-            burst={detail.burst}
-            canViewSupporters={detail.canViewSupporters}
-            issue={issue}
-            onLoadSupporters={() => void detail.loadSupporters()}
-            onSupport={() => void detail.support()}
-            supportOpen={detail.supportOpen}
-            supportProgress={detail.supportProgress}
-            supporters={detail.supporters}
-            supportersError={detail.supportersError}
-            supportersLoading={detail.supportersLoading}
-            supporting={detail.supporting}
-          />
-        ) : null}
-        <Timeline items={detail.timeline} />
-      </div>
-      {detail.commentsAvailable ? (
+    <RecordLayout
+      aside={
+        <>
+          {/* Nobody can support a proposal before it has been let through. */}
+          {issue.supportEnabled && detail.status !== "under-review" ? (
+            <SupportPanel
+              burst={detail.burst}
+              canViewSupporters={detail.canViewSupporters}
+              issue={issue}
+              onLoadSupporters={() => void detail.loadSupporters()}
+              onSupport={() => void detail.support()}
+              supportOpen={detail.supportOpen}
+              supportProgress={detail.supportProgress}
+              supporters={detail.supporters}
+              supportersError={detail.supportersError}
+              supportersLoading={detail.supportersLoading}
+              supporting={detail.supporting}
+            />
+          ) : null}
+          <Timeline items={detail.timeline} />
+        </>
+      }
+      discussion={detail.commentsAvailable ? (
         <Discussion
           categoryId={issue.category}
           comments={detail.comments}
@@ -106,9 +75,42 @@ export function IssueDetail() {
           targetKey={`issue:${issue.id}`}
         />
       ) : null}
+    >
+      <RecordActions
+        items={actions}
+        remove={issue.canDeleteIssue || detail.canManageIssue ? {
+          description: t("ui.issue.deleteDescription"),
+          label: t("ui.issue.delete"),
+          onConfirm: () => void detail.remove(),
+          status: detail.deleteFeedbackState,
+          title: t("ui.issue.deleteTitle"),
+        } : undefined}
+        shareTitle={issue.title}
+      />
+      <RecordHeader
+        meta={
+          <>
+            <StatusChip domain="issue" status={detail.status} />
+            <span>{getIssueCategoryLabel(issue.category)}</span>
+            <span>{formatDate(issue.createdAt)}</span>
+            {issue.canViewAuthor && authorVisible ? <Author profile={detail.profile} /> : null}
+            {detail.canManageIssue && issue.canViewAuthor ? (
+              <label className="flex cursor-pointer items-center gap-2 text-sm max-md:w-full max-md:justify-between md:ml-auto">
+                {t("issue.showAuthor")}
+                <Switch checked={authorVisible} onCheckedChange={(visible) => setAuthorHiddenFor(visible ? null : issue.id)} />
+              </label>
+            ) : null}
+          </>
+        }
+        title={issue.title}
+      />
+      {issue.content?.trim() ? <Markdown content={issue.content} fallbackAlt={issue.title} /> : null}
+      {notice ? (
+        <ResolutionNotice content={notice.content} fallbackAlt={t("ui.issue.resultAlt", { title: issue.title })} title={t(notice.title)} tone={notice.tone} />
+      ) : null}
       {detail.canManageIssue ? (
         <ModerationSheet issue={issue} onOpenChange={detail.setModerationOpen} onUpdated={detail.setIssue} open={detail.moderationOpen} />
       ) : null}
-    </article>
+    </RecordLayout>
   );
 }

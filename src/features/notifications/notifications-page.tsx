@@ -79,7 +79,7 @@ export function NotificationsPage() {
       ) : (
         <>
           {state.error ? <p className="px-1 text-sm text-danger" role="alert">{state.error}</p> : null}
-          <ul className="glass divide-y divide-line overflow-hidden rounded-panel shadow-panel">
+          <ul className="bg-surface divide-y divide-line overflow-hidden rounded-panel shadow-panel">
             {notifications.map((notification) => <NotificationRow key={notification.id} notification={notification} />)}
           </ul>
           {state.hasMore ? (

@@ -4,13 +4,13 @@ import { cn } from "@/lib/utils";
 import { Skeleton } from "@/ui/feedback";
 
 /**
- * One record in a list: chips, a title, the line under it, and a footer of
- * its own controls. The whole card opens the record; the footer's controls sit
+ * One record in a list: a title with its state at the far end, the line under
+ * it, and a footer of its own controls. The whole card opens the record; the footer's controls sit
  * above the link so they can be pressed on their own.
  */
-export function RecordCard({ children, chips, footer, href, label, meta, title }: {
+export function RecordCard({ children, chip, footer, href, label, meta, title }: {
   children?: React.ReactNode;
-  chips?: React.ReactNode;
+  chip?: React.ReactNode;
   footer?: React.ReactNode;
   href: string;
   label: string;
@@ -18,10 +18,12 @@ export function RecordCard({ children, chips, footer, href, label, meta, title }
   title: React.ReactNode;
 }) {
   return (
-    <article className="glass group relative flex h-full min-w-0 flex-col gap-3 rounded-panel p-4 shadow-panel transition-[background-color] duration-[var(--motion-control)] ease-[var(--ease-move)] hover:bg-[color-mix(in_srgb,var(--surface)_95%,var(--ink))]">
-      {chips ? <div className="flex flex-wrap items-center gap-2">{chips}</div> : null}
+    <article className="bg-surface group relative flex h-full min-w-0 flex-col gap-3 rounded-panel p-4 shadow-panel transition-[background-color] duration-[var(--motion-control)] ease-[var(--ease-move)] hover:bg-surface-hover">
       <div className="min-w-0">
-        <h2 className="line-clamp-2 text-lg font-semibold leading-snug tracking-tight">{title}</h2>
+        <div className="flex items-start gap-3">
+          <h2 className="line-clamp-2 min-w-0 flex-1 text-lg font-semibold leading-snug tracking-tight">{title}</h2>
+          {chip}
+        </div>
         {meta ? <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted">{meta}</div> : null}
       </div>
       {children}
@@ -30,7 +32,6 @@ export function RecordCard({ children, chips, footer, href, label, meta, title }
         aria-label={label}
         className="absolute inset-0 rounded-panel outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
         href={href}
-       
       />
     </article>
   );
@@ -39,7 +40,7 @@ export function RecordCard({ children, chips, footer, href, label, meta, title }
 /** A progress bar inside a card, such as support towards a goal. */
 export function CardProgress({ children, color = "var(--contrast)", value }: { children?: React.ReactNode; color?: string; value: number }) {
   return (
-    <div className="grid gap-2 rounded-tile bg-surface-raised px-3.5 py-3">
+    <div className="mt-1 grid gap-2">
       {children}
       <div className="h-1.5 overflow-hidden rounded-full bg-surface-pressed">
         <span
@@ -53,8 +54,7 @@ export function CardProgress({ children, color = "var(--contrast)", value }: { c
 
 export function RecordCardSkeleton() {
   return (
-    <div aria-hidden className="glass flex flex-col gap-3 rounded-panel p-4 shadow-panel">
-      <Skeleton className="h-6 w-16 rounded-chip" />
+    <div aria-hidden className="bg-surface flex flex-col gap-3 rounded-panel p-4 shadow-panel">
       <Skeleton className="h-6 w-3/4" />
       <Skeleton className="h-4 w-32" />
       <div className="mt-2 flex gap-2"><Skeleton className="h-11 w-20 rounded-full" /></div>

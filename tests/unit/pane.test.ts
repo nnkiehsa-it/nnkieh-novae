@@ -20,7 +20,6 @@ function render(step: string, position: number | number[]) {
 beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   Object.assign(HTMLElement.prototype, { animate, getAnimations: () => [] });
-  window.matchMedia = vi.fn().mockReturnValue({ matches: false }) as typeof window.matchMedia;
   animate.mockClear();
   host = document.createElement("div");
   host.style.setProperty("--motion-route-travel", "32px");
@@ -59,11 +58,4 @@ it("does not replay when the same view renders again", () => {
   render("facilities", 1);
   render("facilities", 1);
   expect(animate).toHaveBeenCalledOnce();
-});
-
-it("only fades for a reader who asked for less motion", () => {
-  window.matchMedia = vi.fn().mockReturnValue({ matches: true }) as typeof window.matchMedia;
-  render("issues", 0);
-  render("facilities", 1);
-  expect(animate.mock.lastCall![0][0]).toEqual({ opacity: 0, translate: "0px 0" });
 });

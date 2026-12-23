@@ -1,3 +1,4 @@
+import type { POLICY_SECTIONS } from "./admin-sections";
 import { DATA_RETENTION } from "@shared/data-retention.ts";
 import { DEFAULT_OPERATION_POLICIES, OPERATION_POLICIES, type OperationPolicies, type OperationPolicyKey } from "@shared/operation-policies.ts";
 import { IMAGE_COMPRESSION, IMAGE_UPLOAD_LIMITS } from "@shared/rate-limits.ts";
@@ -36,8 +37,7 @@ export const RETENTION_PRESETS: SettingPreset<DataRetentionSettings>[] = [
   } },
 ];
 
-export const POLICY_GROUPS = ["content", "rates", "client", "jobs", "logs", "realtime"] as const;
-type PolicyGroup = typeof POLICY_GROUPS[number];
+type PolicyGroup = keyof typeof POLICY_SECTIONS;
 
 const POLICY_OVERRIDES: Partial<Record<PolicyGroup, Array<SettingPreset<Partial<OperationPolicies>>>>> = {
   content: [{ id: "extended", labelKey: "admin.presetExtended", detailKey: "admin.contentExtendedDetail", values: {

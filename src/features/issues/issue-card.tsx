@@ -1,15 +1,14 @@
-import { CalendarBlank, ChatCircle, HandHeart } from "@phosphor-icons/react/ssr";
+import { HandHeart } from "@phosphor-icons/react/ssr";
 import { useI18n } from "@/i18n";
 import type { IssueSummary, UserPublicProfile } from "@/types";
 import { getIssueCategoryLabel } from "@/constants/categories";
 import { formatDateOnly, formatRelativeTime } from "@/lib/format";
 import { getDerivedIssueStatus, getSupportProgressPercent } from "@/lib/issue-status";
 import { Author } from "@/features/content/person";
-import { ReactionButton } from "@/features/content/reaction";
+import { ReactionButton, ReactionTotal } from "@/features/content/reaction";
 import { StatusChip } from "@/features/content/status";
 import { CardProgress, RecordCard } from "@/features/feed/record-card";
 import { AnimatedNumber } from "@/ui/animated-number";
-import { Chip } from "@/ui/chip";
 
 export function IssueCard({ burst, filter, issue, onSupport, profile, showCategory, supporting }: {
   burst: number;
@@ -22,33 +21,29 @@ export function IssueCard({ burst, filter, issue, onSupport, profile, showCatego
   supporting: boolean;
 }) {
   const { t } = useI18n();
-  const goal = issue.supportGoal;
+  const status = getDerivedIssueStatus(issue);
+  // Nobody can support a proposal before it has been let through.
+  const supportShown = issue.supportEnabled && status !== "under-review";
+  const goal = supportShown ? issue.supportGoal : null;
+  const canSupport = supportShown && !issue.isOwnIssue && (status === "pending" || status === "processing");
   const authorShown = issue.canViewAuthor && issue.authorUid;
   return (
     <RecordCard
-      chips={
-        <>
-          <StatusChip domain="issue" status={getDerivedIssueStatus(issue)} />
-          {showCategory ? <Chip>{getIssueCategoryLabel(issue.category)}</Chip> : null}
-        </>
-      }
-      footer={
-        <>
-          {issue.supportEnabled ? (
-            <ReactionButton
-              active={issue.currentUserSupported === true}
-              burst={burst}
-              busy={supporting}
-              count={issue.supportCount}
-              disabled={issue.isOwnIssue || !["pending", "processing"].includes(issue.status)}
-              icon={HandHeart}
-              label={t(issue.isOwnIssue ? "ui.issue.ownSupport" : issue.currentUserSupported ? "ui.issue.cancelSupport" : "ui.issue.support")}
-              onClick={onSupport}
-            />
-          ) : null}
-          {issue.commentsEnabled ? <ChatCircle aria-hidden className="ml-auto size-5 text-ink-faint" /> : null}
-        </>
-      }
+      chip={<StatusChip domain="issue" status={status} />}
+      footer={canSupport ? (
+        <ReactionButton
+          active={issue.currentUserSupported === true}
+          burst={burst}
+          busy={supporting}
+          // The progress above already counts towards a goal.
+          count={goal ? undefined : issue.supportCount}
+          icon={HandHeart}
+          label={t(issue.currentUserSupported ? "ui.issue.cancelSupport" : "ui.issue.support")}
+          onClick={onSupport}
+        />
+      ) : supportShown && !goal ? (
+        <ReactionTotal count={issue.supportCount} icon={HandHeart} label={t("ui.issue.support")} />
+      ) : null}
       href={`/issues/${encodeURIComponent(filter)}/${issue.id}`}
       label={issue.title}
       meta={
@@ -56,18 +51,16 @@ export function IssueCard({ burst, filter, issue, onSupport, profile, showCatego
           {authorShown ? <Author profile={profile} /> : null}
           {authorShown ? <span aria-hidden>·</span> : null}
           <span>{formatRelativeTime(issue.reviewApprovedAt ?? issue.createdAt)}</span>
+          {showCategory ? <><span aria-hidden>·</span><span>{getIssueCategoryLabel(issue.category)}</span></> : null}
         </>
       }
       title={issue.title}
     >
-      {issue.supportEnabled && goal ? (
+      {goal ? (
         <CardProgress value={getSupportProgressPercent(issue.supportCount, goal)}>
           <div className="flex items-center justify-between gap-2 text-sm text-ink-muted">
             {issue.supportDeadlineAt ? (
-              <span className="inline-flex min-w-0 items-center gap-1.5">
-                <CalendarBlank className="size-4 shrink-0" />
-                <span className="truncate">{t("ui.issue.supportEndsOn", { date: formatDateOnly(issue.supportDeadlineAt) })}</span>
-              </span>
+              <span className="min-w-0 truncate">{t("ui.issue.supportEndsOn", { date: formatDateOnly(issue.supportDeadlineAt) })}</span>
             ) : <span>{t("ui.issue.supportProgress")}</span>}
             <span className="font-semibold tabular-nums text-ink"><AnimatedNumber value={issue.supportCount} /> / {goal}</span>
           </div>

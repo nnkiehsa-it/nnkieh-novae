@@ -4,14 +4,12 @@ import { useShareExitGuard } from "@/hooks/use-share-entry";
 import { canStepBack } from "@/lib/app-navigation";
 import { Sheet } from "@/ui/sheet";
 
-interface RecordFrame {
-  /** Leaves the record for the list it sits in. */
-  close: () => void;
-  /** The list the record sits in. */
-  listHref: string;
-}
+const ActionsSlotContext = React.createContext<HTMLElement | null>(null);
 
-const RecordFrameContext = React.createContext<RecordFrame | null>(null);
+/** Where a record puts its own actions: in the sheet's top row, beside the close button. */
+export function useRecordActionsSlot() {
+  return React.useContext(ActionsSlotContext);
+}
 
 /**
  * A record or composer over the list it belongs to. The address decides
@@ -29,25 +27,24 @@ export function RecordSheet({ children, listHref, onClosed, open, title }: {
 }) {
   const navigate = useAppNavigate();
   const guard = useShareExitGuard();
-  const frame = React.useMemo<RecordFrame>(() => ({
-    close: () => guard(() => {
-      if (canStepBack()) window.history.back();
-      else navigate(listHref, { replace: true });
-    }),
-    listHref,
-  }), [guard, listHref, navigate]);
+  const [actionsSlot, setActionsSlot] = React.useState<HTMLElement | null>(null);
+  const close = () => guard(() => {
+    if (canStepBack()) window.history.back();
+    else navigate(listHref, { replace: true });
+  });
   return (
-    <RecordFrameContext.Provider value={frame}>
+    <ActionsSlotContext.Provider value={actionsSlot}>
       <Sheet
+        actions={<div className="flex min-h-11 items-center" ref={setActionsSlot} />}
         layout="record"
         onClosed={onClosed}
-        onOpenChange={(next) => { if (!next) frame.close(); }}
+        onOpenChange={(next) => { if (!next) close(); }}
         open={open}
         size="screen"
         title={title}
       >
         {children}
       </Sheet>
-    </RecordFrameContext.Provider>
+    </ActionsSlotContext.Provider>
   );
 }

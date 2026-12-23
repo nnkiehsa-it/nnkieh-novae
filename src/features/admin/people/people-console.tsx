@@ -1,12 +1,13 @@
 import { useAdminView } from "@/hooks/use-admin-view";
 import { useI18n } from "@/i18n";
+import { PEOPLE_SECTIONS, sectionValues } from "@/lib/admin-sections";
 import { SectionTabs } from "../shared/section-tabs";
 import { VisitedPanel } from "../shared/visited-panel";
 import { AccessManagement } from "./access-management";
 import { AccountAccessRules } from "./account-access-rules";
 import { UserManagement } from "./user-management";
 
-const VIEWS = ["accounts", "scopes", "restrictions"] as const;
+const VIEWS = sectionValues(PEOPLE_SECTIONS);
 
 /**
  * Accounts and category responsibility are two readings of one relationship,
@@ -22,9 +23,9 @@ export function PeopleConsole() {
         label={t("admin.peopleTitle")}
         onChange={setView}
         sections={[
-          { detail: t("admin.summary.accounts"), label: t("admin.peopleByAccount"), value: "accounts" },
-          { detail: t("admin.summary.scopes"), label: t("admin.peopleByScope"), value: "scopes" },
-          { detail: t("admin.summary.restrictions"), label: t("ui.accountAccess.rulesTab"), value: "restrictions" },
+          { detail: t("admin.summary.accounts"), label: t(PEOPLE_SECTIONS.accounts), value: "accounts" },
+          { detail: t("admin.summary.scopes"), label: t(PEOPLE_SECTIONS.scopes), value: "scopes" },
+          { detail: t("admin.summary.restrictions"), label: t(PEOPLE_SECTIONS.restrictions), value: "restrictions" },
         ]}
         value={view}
       >

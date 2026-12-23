@@ -36,7 +36,7 @@ export function PrimaryNav({
       aria-label={label}
       className={cn(
         "flex",
-        variant === "dock" && "glass-float relative h-[var(--bottom-nav-height)] items-stretch gap-1 rounded-full p-1.5",
+        variant === "dock" && "float-surface relative h-[var(--bottom-nav-height)] items-stretch gap-1 rounded-full p-1.5",
         variant === "rail" && "relative flex-col gap-1",
         className,
       )}

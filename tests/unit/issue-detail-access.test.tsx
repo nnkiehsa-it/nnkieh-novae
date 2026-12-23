@@ -33,8 +33,9 @@ vi.mock("@/features/content/record-view", () => ({
     context.remove = remove;
     return null;
   },
-  RecordHeader: ({ actions, meta, title }: { actions: unknown; meta: unknown; title: string }) =>
-    createElement("header", null, createElement("h1", null, title), actions as never, meta as never),
+  RecordHeader: ({ meta, title }: { meta: unknown; title: string }) =>
+    createElement("header", null, createElement("h1", null, title), meta as never),
+  RecordLayout: ({ children }: { children: unknown }) => createElement("article", null, children as never),
 }));
 
 function show(options: { canManageIssue?: boolean; canDeleteIssue?: boolean; canViewAuthor?: boolean }) {
