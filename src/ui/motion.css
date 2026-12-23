@@ -19,12 +19,6 @@
   50% { background-color: var(--surface-pressed); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .skeleton {
-    animation: skeleton-appear 0s linear var(--motion-touch) forwards;
-  }
-}
-
 /* Floating surfaces the Radix primitives mount and unmount: menus, popovers,
    select lists and dialogs. Radix keeps a closing surface mounted until its
    animation ends, so leaving is animated as well as arriving. A floating
@@ -69,14 +63,6 @@
   from { opacity: 0; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .float-surface[data-state],
-  .dialog-surface[data-state],
-  .scrim[data-state] {
-    animation-name: scrim-in;
-  }
-}
-
 /* Content that replaces a placeholder, or joins a list, rises into place
    instead of being there on one frame. A message that appears under a
    control drops in from it, and a proportion bar grows from its start. */
@@ -103,17 +89,6 @@
 
 @keyframes bar-in {
   from { scale: 0 1; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .content-in,
-  .message-in {
-    animation-name: scrim-in;
-  }
-
-  .bar-in {
-    animation: none;
-  }
 }
 
 /* A screen whose code is still on its way: the current one stays put and a
@@ -149,14 +124,6 @@
 @keyframes route-sweep {
   from { translate: -100% 0; }
   to { translate: 250% 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .route-progress::after {
-    width: 100%;
-    animation: none;
-    opacity: 0.6;
-  }
 }
 
 /* A theme change cross-fades the whole screen (see lib/theme). */

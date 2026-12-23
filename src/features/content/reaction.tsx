@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 import type { Icon } from "@phosphor-icons/react";
 import { timing } from "@/lib/motion-timing";
 import { Button } from "@/ui/button";
@@ -18,7 +18,6 @@ export function ReactionButton({ active, burst, busy, count, disabled, icon: Rea
   label: string;
   onClick: () => void;
 }) {
-  const reduced = useReducedMotion();
   return (
     <Button
       aria-busy={busy || undefined}
@@ -29,7 +28,7 @@ export function ReactionButton({ active, burst, busy, count, disabled, icon: Rea
       variant={active ? "primary" : "secondary"}
     >
       <motion.span
-        animate={active && burst && !reduced ? { scale: [1, 1.3, 1] } : { scale: 1 }}
+        animate={active && burst ? { scale: [1, 1.3, 1] } : { scale: 1 }}
         className="grid place-items-center"
         key={burst}
         transition={timing("control", "bounce")}

@@ -140,7 +140,6 @@ for (const [literal, amount] of motionRecipes.matchAll(/(?<![\w.-])(\d+(?:\.\d+)
   if (Number(amount) === 0) continue;
   errors.push(`src/ui/motion.css hard-codes the duration ${literal}; name it in the motion ladder`);
 }
-if (!motion.includes("@media (prefers-reduced-motion: reduce)")) errors.push("motion.css must honor prefers-reduced-motion");
 
 if (errors.length) {
   console.error([...new Set(errors)].join("\n"));

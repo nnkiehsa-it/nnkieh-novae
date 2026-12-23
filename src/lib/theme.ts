@@ -38,7 +38,7 @@ export function setThemePreference(preference: ThemePreference) {
   // snapping over at once, where the browser can draw both.
   const resolved = resolve(preference);
   if (resolved === document.documentElement.dataset.theme) return;
-  if (typeof document.startViewTransition === "function" && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (typeof document.startViewTransition === "function") {
     document.startViewTransition(() => apply(preference));
   } else {
     apply(preference);

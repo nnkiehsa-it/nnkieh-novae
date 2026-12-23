@@ -60,9 +60,9 @@ controls). Elevation: `shadow-panel`, `shadow-float`.
 - A chip says what the reader could not assume: no chip for a normal state, or for the kind of record a list holds throughout.
 - Status colours describe state; they never become a control's theme.
 - Motion durations and curves come from the motion ladder; no raw `duration-*`, springs or inline easing.
-- Nothing appears or leaves on a single frame. Content that replaces a placeholder or joins a list wears `content-in`, a message that appears under a control wears `message-in`, a proportion bar wears `bar-in`, and a block that can also leave uses `Reveal` inside `AnimatePresence`. Switching between sibling views moves sideways through `Pane`, never up from below. Each falls back to a plain fade under reduced motion.
+- Nothing appears or leaves on a single frame. Content that replaces a placeholder or joins a list wears `content-in`, a message that appears under a control wears `message-in`, a proportion bar wears `bar-in`, and a block that can also leave uses `Reveal` inside `AnimatePresence`. Switching between sibling views moves sideways through `Pane`, never up from below.
 - Hover styles go through the `hover:` variant, which is gated to real pointers.
 - Primitives in `src/ui` do not import hooks or services; features reach data only through hooks.
 - A record (proposal, facility report, announcement) or a composer is always framed by `RecordSheet` over its feed, whether it was opened from the feed or loaded by its URL. On a phone it fills the screen and the dock steps aside.
 - A scrolling edge is never a hard cut: `PageHeader` sticks to the top over an `edge-top` blur, the shell fades content under the dock or window bottom with `edge-bottom`, and scrolling areas inside layers use `edge-fade`.
-- Check every screen at phone width (375px) and desktop, with safe areas and reduced motion.
+- Check every screen at phone width (375px) and desktop, with safe areas.
