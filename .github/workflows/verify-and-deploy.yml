@@ -24,10 +24,11 @@ on:
       - 'eslint.config.js'
       - 'knip.json'
       - '.github/workflows/**'
-  # Every branch deploys: main to production, everything else to a Vercel
-  # preview built from the production secrets (the development environment
-  # holds none), so previews talk to the production backend. Only main
-  # deploys the backend.
+  # Only the deployment fork holds the secrets, so the source repository
+  # verifies and never deploys. In the fork every branch deploys: main to
+  # production, everything else to a Vercel preview built from the production
+  # secrets (the development environment holds none), so previews talk to the
+  # production backend. Only main deploys the backend.
   push:
     branches:
       - '**'
@@ -155,7 +156,7 @@ jobs:
           bun-version: 1.4.0
 
       - name: Restore Firebase Emulator cache
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: ~/.cache/firebase/emulators
           key: ${{ runner.os }}-firebase-emulators-15.24.0
@@ -196,6 +197,7 @@ jobs:
     needs: [changes, fast, backend_verify, frontend_verify]
     if: >-
       always() &&
+      github.repository != 'tavricccc/novae' &&
       needs.fast.result == 'success' &&
       needs.backend_verify.result == 'success' &&
       needs.changes.outputs.backend == 'true' &&
@@ -440,6 +442,7 @@ jobs:
     needs: [changes, fast, backend_verify, frontend_verify, deploy_backend]
     if: >-
       always() &&
+      github.repository != 'tavricccc/novae' &&
       needs.fast.result == 'success' &&
       contains(fromJSON('["success","skipped"]'), needs.frontend_verify.result) &&
       needs.changes.outputs.browser == 'true' &&

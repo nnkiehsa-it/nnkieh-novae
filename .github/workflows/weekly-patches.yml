@@ -19,6 +19,8 @@ permissions:
 jobs:
   # New package code runs only in this job, which cannot write to the repository.
   update:
+    # The deployment fork receives updates by syncing, not by making its own.
+    if: github.repository == 'tavricccc/novae'
     runs-on: ubuntu-latest
     outputs:
       changed: ${{ steps.patches.outputs.changed }}

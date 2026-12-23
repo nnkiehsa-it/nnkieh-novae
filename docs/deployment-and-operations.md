@@ -2,7 +2,9 @@
 
 ## Environment 對應
 
-GitHub branch 決定部署環境：
+`tavricccc/novae` 是原始碼 repository，只跑驗證與每週補丁，不部署。部署由持有 secret 的 fork `nnkiehsa-it/nnkieh-novae` 執行：把 fork 的 `main` 同步到上游後，fork 的 workflow 就會驗證並發布。
+
+在 fork 裡，GitHub branch 決定部署環境：
 
 | Branch | GitHub Environment | Vercel target | Worker / Queue naming |
 | --- | --- | --- | --- |
@@ -78,7 +80,7 @@ Queue producer 與 consumer 都使用相同環境的 queue。Production 預設 `
 
 `Weekly Patch Updates` 每週二 09:17（台北時間）執行，也可以手動啟動。它把直接依賴升到最新的修補版（例如 `8.4.4` → `8.4.5`），小版本與大版本不動，發布未滿三天的版本也先跳過。
 
-快速檢查、production build、asset budget 與整合測試都通過後，workflow 會開一個 PR，分支固定是 `deps/weekly-patches`；上一個 PR 還沒合併時直接更新它。任何檢查失敗就不開 PR，該次執行顯示為失敗。Workflow 不會自動合併，因為合併到 `main` 就會發布。
+快速檢查、production build、asset budget 與整合測試都通過後，workflow 會開一個 PR，分支固定是 `deps/weekly-patches`；上一個 PR 還沒合併時直接更新它。任何檢查失敗就不開 PR，該次執行顯示為失敗。Workflow 不會自動合併，因為 `main` 同步到 fork 就會發布。
 
 Repository 需要兩項設定：Actions 要啟用，並在 Settings → Actions → General 勾選「Allow GitHub Actions to create and approve pull requests」。
 
