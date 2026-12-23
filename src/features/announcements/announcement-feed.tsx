@@ -11,21 +11,21 @@ import { AnnouncementCard } from "./announcement-card";
 
 const COMPOSE_HREF = "/announcements/new";
 
-export function AnnouncementFeed({ notice, pane, viewSwitch }: { notice?: React.ReactNode; pane: PaneStep; viewSwitch: React.ReactNode }) {
+export function AnnouncementFeed({ pane, viewSwitch }: { pane: PaneStep; viewSwitch: React.ReactNode }) {
   const { t } = useI18n();
   const feed = useAnnouncementFeed();
   const profiles = usePublicProfiles(feed.items.map((announcement) => announcement.authorUid));
   return (
     <div className="grid gap-5">
       <FeedTopBar
-        center={viewSwitch}
         right={feed.canManage ? (
           <Button aria-label={t("ui.announcement.new")} asChild size="icon">
             <AppLink href={COMPOSE_HREF}><Plus weight="bold" /></AppLink>
           </Button>
         ) : null}
+        title={t("ui.nav.announcements")}
+        viewSwitch={viewSwitch}
       />
-      {notice}
       <Pane {...pane}>
         <FeedList
           empty={{

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hidesDock, isRecordRoute, matchAppRoute, primaryDestination } from "@/lib/route-hierarchy";
+import { hidesDock, isRecordRoute, matchAppRoute, primaryDestination, sidebarDestination } from "@/lib/route-hierarchy";
 
 describe("route hierarchy", () => {
   it("files records, composers and old list addresses under the feed", () => {
@@ -8,6 +8,14 @@ describe("route hierarchy", () => {
     expect(primaryDestination("/facilities/facility-1")).toBe("/feed");
     expect(primaryDestination("/announcements")).toBe("/feed");
     expect(primaryDestination("/feed")).toBe("/feed");
+  });
+
+  it("files each kind of record under its own list in the sidebar", () => {
+    expect(sidebarDestination("/feed", "facilities")).toBe("/feed?view=facilities");
+    expect(sidebarDestination("/issues/public/issue-1", "announcements")).toBe("/feed?view=issues");
+    expect(sidebarDestination("/announcements/new", "issues")).toBe("/feed?view=announcements");
+    expect(sidebarDestination("/admin/people", "issues")).toBe("/settings");
+    expect(sidebarDestination("/home", "issues")).toBe("/home");
   });
 
   it("places the administration area beneath settings", () => {

@@ -12,7 +12,7 @@ import { FacilityCard } from "./facility-card";
 import { facilityComposeHref } from "./facility-href";
 
 /** Facility reports in one category, with status, search and order. */
-export function FacilityFeed({ categoryControl, notice, pane, viewSwitch }: { categoryControl: React.ReactNode; notice?: React.ReactNode; pane: PaneStep; viewSwitch: React.ReactNode }) {
+export function FacilityFeed({ categoryControl, pane, viewSwitch }: { categoryControl: React.ReactNode; pane: PaneStep; viewSwitch: React.ReactNode }) {
   const { t } = useI18n();
   const state = useFacilityFeed();
   const profiles = usePublicProfiles(state.feed.facilities.map((facility) => facility.authorUid));
@@ -21,7 +21,6 @@ export function FacilityFeed({ categoryControl, notice, pane, viewSwitch }: { ca
   return (
     <div className="grid gap-5">
       <FeedTopBar
-        center={viewSwitch}
         left={(
           <SearchControl
             applied={state.committedQuery}
@@ -36,8 +35,9 @@ export function FacilityFeed({ categoryControl, notice, pane, viewSwitch }: { ca
             <AppLink href={composeHref}><Plus weight="bold" /></AppLink>
           </Button>
         )}
+        title={t("ui.nav.facilities")}
+        viewSwitch={viewSwitch}
       />
-      {notice}
       <div className="grid gap-3">
         {categoryControl}
         <Pane className="grid gap-5" {...pane}>

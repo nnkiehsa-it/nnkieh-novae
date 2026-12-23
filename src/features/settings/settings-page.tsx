@@ -62,13 +62,13 @@ export function SettingsPage() {
   }
 
   return (
-    <div className="mx-auto grid w-full max-w-2xl gap-6">
+    <div className="mx-auto grid w-full max-w-2xl grid-cols-[minmax(0,1fr)] gap-6">
       <PageHeader title={t("ui.nav.settings")} />
-      <Panel className="flex flex-col items-center gap-4 p-7 text-center">
-        <Avatar className="size-20 text-2xl" name={name} src={session.customPhotoUrl} />
-        <div className="min-w-0">
-          <p className="truncate text-xl font-semibold">{name}</p>
-          <p className="truncate text-[0.9375rem] text-ink-muted">{user.email}</p>
+      <Panel className="flex items-center gap-4">
+        <Avatar className="size-14 text-xl" name={name} src={session.customPhotoUrl} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-lg font-semibold">{name}</p>
+          <p className="truncate text-sm text-ink-muted">{user.email}</p>
         </div>
         <Button
           onClick={() => void navigator.clipboard.writeText(user.uid).then(() => toast.success(t("ui.settings.uidCopied")))}

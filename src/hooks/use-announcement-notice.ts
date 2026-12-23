@@ -8,7 +8,7 @@ import { subscribeContentRealtimeEvents } from "@/services/realtime-events";
 import { subscribeNotificationReadState } from "@/services/notifications";
 
 /** Whether an announcement was published since this account last opened the list. */
-export function useAnnouncementNotice() {
+export function useAnnouncementUnread() {
   const uid = useSession().user?.uid;
   const query = useQuery({
     enabled: Boolean(uid),
@@ -17,6 +17,13 @@ export function useAnnouncementNotice() {
     // Asked again whenever the tab returns: the answer is one cheap row.
     staleTime: 0,
   });
+  return Boolean(uid) && query.data === true;
+}
+
+/** Keeps that answer live. The shell runs it once for every place that shows the answer. */
+export function useAnnouncementNotice() {
+  const uid = useSession().user?.uid;
+  const unread = useAnnouncementUnread();
 
   React.useEffect(() => {
     if (!uid) return;
@@ -37,5 +44,5 @@ export function useAnnouncementNotice() {
     };
   }, [uid]);
 
-  return Boolean(uid) && query.data === true;
+  return unread;
 }

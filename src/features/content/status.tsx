@@ -36,7 +36,9 @@ export function statusLabelKey(domain: "facility" | "issue", status: ContentStat
   return domain === "facility" ? FACILITY_STATUS_LABELS[status as FacilityStatus] : ISSUE_STATUS_LABELS[status as IssueStatus];
 }
 
+/** A record's state, unless it is simply waiting its turn: that is what a record is until something happens. */
 export function StatusChip({ className, domain, status }: { className?: string; domain: "facility" | "issue"; status: ContentStatus }) {
   const { t } = useI18n();
+  if (status === "pending") return null;
   return <Chip className={className} tone={STATUS_TONE[status]}>{t(statusLabelKey(domain, status))}</Chip>;
 }

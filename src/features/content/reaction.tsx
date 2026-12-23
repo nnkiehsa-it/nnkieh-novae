@@ -39,3 +39,13 @@ export function ReactionButton({ active, burst, busy, count, disabled, icon: Rea
     </Button>
   );
 }
+
+/** How many reacted, where this reader has nothing to press. */
+export function ReactionTotal({ count, icon: ReactionIcon, label }: { count: number; icon: Icon; label: string }) {
+  return (
+    <span aria-label={`${label} ${count}`} className="inline-flex h-11 items-center gap-1.5 text-sm tabular-nums text-ink-muted" role="img">
+      <ReactionIcon aria-hidden className="size-5" />
+      {count}
+    </span>
+  );
+}

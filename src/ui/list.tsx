@@ -28,7 +28,7 @@ export function ListGroup({ action, children, className, footer, label, role, ti
           {action}
         </div>
       ) : null}
-      <ul className="glass divide-y divide-line overflow-hidden rounded-panel shadow-panel" role={role}>{children}</ul>
+      <ul className="bg-surface divide-y divide-line overflow-hidden rounded-panel shadow-panel" role={role}>{children}</ul>
       {footer ? <p className="px-1 text-sm leading-relaxed text-ink-faint">{footer}</p> : null}
     </section>
   );

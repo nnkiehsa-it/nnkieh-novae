@@ -2,7 +2,7 @@ import * as React from "react";
 import { Slot } from "radix-ui";
 import { cn } from "@/lib/utils";
 
-/** The floating glass card every grouped piece of content sits on. */
+/** The floating card every grouped piece of content sits on. */
 export function Panel({
   asChild = false,
   className,
@@ -13,9 +13,9 @@ export function Panel({
   return (
     <Component
       className={cn(
-        "glass block rounded-panel p-4 text-ink shadow-panel md:p-5",
+        "bg-surface block rounded-panel p-4 text-ink shadow-panel md:p-5",
         interactive &&
-          "outline-none transition-[background-color,transform] duration-[var(--motion-control)] ease-[var(--ease-move)] hover:bg-surface-pressed active:scale-[var(--motion-card-press-scale)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
+          "outline-none transition-[background-color,transform] duration-[var(--motion-control)] ease-[var(--ease-move)] hover:bg-surface-hover active:scale-[var(--motion-card-press-scale)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
         className,
       )}
       {...props}

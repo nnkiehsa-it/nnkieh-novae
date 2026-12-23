@@ -5,6 +5,8 @@ import { timing } from "@/lib/motion-timing";
 import { cn } from "@/lib/utils";
 
 export interface SegmentedOption<Value extends string = string> {
+  /** Something in this view has not been seen; the text says what, for assistive technology. */
+  badge?: string;
   icon?: React.ReactNode;
   label: string;
   value: Value;
@@ -36,7 +38,7 @@ export function Segmented<Value extends string>({
           scrolling or a pinned header never sends it flying from elsewhere. */}
       <Tabs.List aria-label={label} asChild>
         <motion.div
-          className="glass-float inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full p-1 [scrollbar-width:none]"
+          className="float-surface inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full p-1 [scrollbar-width:none]"
           layoutRoot
         >
         {options.map((option) => {
@@ -62,6 +64,7 @@ export function Segmented<Value extends string>({
               ) : null}
               {option.icon ? <span aria-hidden className="inline-flex [&_svg]:size-4">{option.icon}</span> : null}
               {option.label}
+              {option.badge && !selected ? <span aria-label={option.badge} className="size-2 rounded-full bg-danger" role="img" /> : null}
             </Tabs.Trigger>
           );
         })}

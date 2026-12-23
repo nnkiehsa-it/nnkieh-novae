@@ -1,5 +1,5 @@
 import { ADMIN_ROUTES } from "./admin-routes";
-import { feedHref } from "./feed-href";
+import { feedHref, type FeedView } from "./feed-href";
 
 /**
  * What one in-app address shows. The whole signed-in app is one client
@@ -72,6 +72,17 @@ export function primaryDestination(pathname: string) {
   if (/^\/(?:issues|facilities|announcements)(?:\/|$)/u.test(pathname)) return "/feed";
   if (pathname === "/admin" || pathname.startsWith("/admin/")) return "/settings";
   return pathname;
+}
+
+/**
+ * The sidebar entry an address belongs to. The sidebar lists each kind of
+ * record on its own where the dock has one entry for all of them, so within
+ * the feed the entry is that kind's list.
+ */
+export function sidebarDestination(pathname: string, view: FeedView) {
+  if (pathname === "/feed") return feedHref(view);
+  const kind = /^\/(issues|facilities|announcements)(?:\/|$)/u.exec(pathname)?.[1];
+  return kind ? feedHref(kind as FeedView) : primaryDestination(pathname);
 }
 
 /** A record or composer fills a phone screen with its own actions, so the dock steps aside. */

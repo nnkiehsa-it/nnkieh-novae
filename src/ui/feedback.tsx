@@ -28,7 +28,7 @@ export function ProgressBar({ className, label, value }: { className?: string; l
 }
 
 const toastClassNames = {
-  toast: "glass !rounded-full !border-line !bg-[var(--surface)] !text-ink !shadow-float",
+  toast: "!rounded-full !border-line !bg-surface !text-ink !shadow-float",
   // Sonner names the secondary line `description`; this is a class list, not copy.
   ["description"]: "!text-ink-muted",
 };

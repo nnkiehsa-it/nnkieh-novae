@@ -29,7 +29,7 @@ export function AdminNav({ access }: { access: AdminAccess }) {
 
   return (
     <nav aria-label={t("admin.title")} className="min-w-0 max-w-full justify-self-start">
-      <ul className="glass-float flex max-w-full items-center gap-1 overflow-x-auto rounded-full p-1 [scrollbar-width:none]">
+      <ul className="float-surface flex max-w-full items-center gap-1 overflow-x-auto rounded-full p-1 [scrollbar-width:none]">
         {items.map(({ href, label }) => {
           const selected = href === pathname;
           return (
