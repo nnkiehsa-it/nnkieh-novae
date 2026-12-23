@@ -34,14 +34,14 @@ Build budget 的上限集中在 `config/build-budget.config.json`，達到 85% �
 
 每個畫面的初始下載依 Vite 的 `dist/.vite/manifest.json` 計算：入口、該畫面的 lazy chunk，以及它們靜態 import 的所有 chunk 與 CSS，同一檔案只算一次；按需載入的 chunk（例如 Markdown 編輯器）不算在初始下載。記錄與 composer 會疊在 feed 上，所以連同 feed 一起算。畫面清單在 `scripts/check-build-budget.mjs`，與 `src/app/routes.tsx` 對應；manifest 找不到某個畫面時檢查直接失敗。另外，任何非 `/admin` 畫面載入後台 chunk 也會失敗。
 
-CSS 一般介面樣式與 `@font-face` 宣告分開衡量，中文字型的 unicode range 不會擠掉介面樣式的空間。gzip 估算仍包含完整字型宣告，不是正式服務的實際傳輸量。另檢查每個 CSS chunk，涵蓋按需載入的編輯器樣式。JS 除了每頁初始下載，也維持全站產物總量上限。
+CSS 一般介面樣式與 `@font-face` 宣告分開衡量，中文字型的 unicode range 不會擠掉介面樣式的空間。字型宣告由 `src/assets/fonts/fonts.ts` 在啟動後載入，不擋第一次繪製。gzip 估算不是正式服務的實際傳輸量。另檢查每個 CSS chunk，涵蓋字型宣告這類啟動後才載入的樣式。JS 除了每頁初始下載，也維持全站產物總量上限。
 
 | 指標 | 上限 | 用途 |
 | --- | --- | --- |
-| 單頁介面 CSS，未壓縮 | 256 KiB | 控制樣式解析量；排除字型宣告 |
-| 單頁初始 CSS，gzip level 9 估算 | 160 KiB | 控制頁面初始下載；包含字型宣告 |
-| 單個 CSS chunk，gzip 估算 | 128 KiB | 避免按需載入的樣式包過大 |
-| 單頁初始 JS，gzip level 9 估算 | 576 KiB | 控制每個畫面打開前要下載的程式碼 |
+| 單頁介面 CSS，未壓縮 | 96 KiB | 控制樣式解析量；排除字型宣告 |
+| 單頁初始 CSS，gzip level 9 估算 | 24 KiB | 控制擋住第一次繪製的樣式；字型宣告另外載入，不在其中 |
+| 單個 CSS chunk，gzip 估算 | 96 KiB | 避免按需載入的樣式包過大 |
+| 單頁初始 JS，gzip level 9 估算 | 480 KiB | 控制每個畫面打開前要下載的程式碼 |
 | 全站字型 CSS 宣告，未壓縮 | 320 KiB | 獨立管理中文字型的 unicode range |
 | 全站 WOFF2 / JS 產物 | 8 MiB / 3 MiB | 保留既有字型與程式碼總量檢查 |
 

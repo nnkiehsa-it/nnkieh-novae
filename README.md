@@ -1,8 +1,8 @@
 # Novae
 
-![Vite 8.3](https://img.shields.io/badge/Vite-8.3-646CFF?logo=vite&logoColor=white)
-![React Router 8.4](https://img.shields.io/badge/React_Router-8.4-CA4245?logo=reactrouter&logoColor=white)
-![React 19.2](https://img.shields.io/badge/React-19.2-61DAFB?logo=react&logoColor=111827)
+![Vite 8.4](https://img.shields.io/badge/Vite-8.4-646CFF?logo=vite&logoColor=white)
+![React Router 8.5](https://img.shields.io/badge/React_Router-8.5-CA4245?logo=reactrouter&logoColor=white)
+![React 19.3](https://img.shields.io/badge/React-19.3-61DAFB?logo=react&logoColor=111827)
 ![TypeScript 7](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)
 ![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white)
 ![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
@@ -58,16 +58,17 @@ flowchart LR
 
 | 層級 | 技術 | 實際用途 |
 | --- | --- | --- |
-| Web | Vite 8、React Router 8、React 19.2、TypeScript 7 | 靜態 SPA、每個畫面一個 lazy chunk、PWA 介面與 client state |
+| Web | Vite 8、React Router 8、React 19.3、TypeScript 7 | 靜態 SPA、每個畫面一個 lazy chunk、PWA 介面與 client state |
 | UI | Tailwind CSS 4、Radix UI、Phosphor Icons、Motion | Design tokens、可存取元件、圖示與狀態轉場 |
-| 前端資料 | TanStack Query 5 | 讀取快取、失效重讀與每個帳號的 IndexedDB 保存 |
+| 前端資料 | TanStack Query 5、zustand 5 | 讀取快取、失效重讀、每個帳號的 IndexedDB 保存與畫面共用狀態 |
+| 內容編輯 | Tiptap 3 | 所見即所得的 Markdown 編輯器，打開撰寫畫面才下載 |
 | PWA | Serwist 9（`@serwist/vite`） | Service Worker、離線 app shell、安裝與版本更新流程 |
 | 身分與裝置 | Firebase Authentication、App Check、Cloud Messaging | Google 登入、app attestation、Web Push |
 | API | Cloudflare Workers、Hyperdrive | 驗證、action dispatch、資料庫連線與媒體代理 |
 | 非同步與即時 | Cloudflare Queues、Durable Objects | Event delivery、背景批次、WebSocket、業務 rate limit |
 | 資料庫 | Neon PostgreSQL 17、`pg` | 交易、RPC、RBAC、稽核與資料保留 |
 | 媒體與整合 | Cloudinary、Notion API（選用） | 簽名圖片與營運紀錄副本 |
-| 工具與測試 | Bun 1.4、Vitest 4、ESLint 9 | 產物生成、靜態檢查、單元與整合測試 |
+| 工具與測試 | Bun 1.4、Vitest 5、ESLint 10 | 產物生成、靜態檢查、單元與整合測試 |
 
 Novae 沒有接入生成式 AI 模型；目前的自動化集中在事件投遞、資料維護與部署驗證。
 

@@ -47,7 +47,7 @@ flowchart TB
 
 Route 負責組裝畫面，資料讀寫透過 hooks 進入 `src/services/`，不直接從 page 或 feature component 呼叫服務。`src/ui/` 只放無業務邏輯的元件；各產品區域的畫面位於 `src/features/` 自己的目錄。
 
-登入後，`use-session` 恢復 Firebase session、完成 Turnstile / App Check 驗證並向後端取得 authoritative role、scope、feature 和 setup 狀態。前端讀過的答案都在一個以帳號為範圍的 query cache；附議等 optimistic state 由各自的 hook 管理，失敗時復原。
+登入後，`use-session` 恢復 Firebase session、完成 Turnstile / App Check 驗證並向後端取得 authoritative role、scope、feature 和 setup 狀態。前端讀過的答案都在一個以帳號為範圍的 TanStack Query cache，畫面共用的 client state（session、分類、語言）用 zustand；附議等 optimistic state 由各自的 hook 管理，失敗時復原。
 
 ### 目錄責任
 
@@ -61,7 +61,7 @@ Route 負責組裝畫面，資料讀寫透過 hooks 進入 `src/services/`，不
 | `src/lib/` | 無框架或可獨立測試的 cache、request、Markdown、route、security helper |
 | `src/generated/` | 由 `config/motion.config.json` 產生的 motion token |
 | `shared/` | 前端與 Worker 共用的 action 契約、限流、營運政策與保留設定 |
-| `src/i18n/` | Reactive locale store 與 `en` / `zh-TW` catalog |
+| `src/i18n/` | Locale store 與 `en` / `zh-TW` catalog；英文選用時才下載 |
 
 Route page 不直接 import `services/`。這條規則由 architecture test 和 UI check 執行，避免資料存取散到 view 裡。
 

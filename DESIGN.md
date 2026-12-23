@@ -1,9 +1,10 @@
 # Novae design system
 
-One dark theme. A deep navy canvas that lightens toward the bottom of the
-screen, translucent glass panels floating on it, and a single emphatic fill —
-a white pill with near-black type — for the current destination and the
-primary action.
+Two themes, following the system unless the reader picks one. Dark is a deep
+navy canvas that lightens toward the bottom of the screen; light is a flat pale
+blue-grey. Opaque panels float on both, with a single emphatic fill — a white
+pill with near-black type, inverted in the light theme — for the current
+destination and the primary action.
 
 ## Sources
 
@@ -49,12 +50,14 @@ controls). Elevation: `shadow-panel`, `shadow-float`.
 - **Select / Menu / Popover / Tooltip** — a choice, the actions on a thing, a small form, and a label for an icon-only control on real pointers.
 - **PageHeader / EmptyState / ErrorState / LoadingList / SaveBar** — page furniture and the one explicit-save bar.
 - **Spinner / Skeleton / ProgressBar / Toaster / AnimatedNumber** — loading, progress and feedback.
-- **DecodedImage / ImageGrid / ImageTile / ImageLightbox** — attachments: fitted tiles that decode before they show, and the lightbox they open.
+- **DecodedImage / ImageGrid / ImageTile / ImageLightbox** — attachments: fitted tiles that decode before they show, and the lightbox they open, where a pinch, wheel or double tap zooms.
+- **Markdown editor** (`features/content`) — one toolbar row that fits a phone; table actions appear only inside a table. The text wears the reader's `markdown-body` styles.
 
 ## Rules
 
 - Icons are Phosphor (`@phosphor-icons/react/ssr`): `regular` at rest, `fill` for the selected state, `bold` for small glyphs such as chevrons.
 - Colour comes from tokens only. Emphasis comes from the white pill, not from hue.
+- A chip says what the reader could not assume: no chip for a normal state, or for the kind of record a list holds throughout.
 - Status colours describe state; they never become a control's theme.
 - Motion durations and curves come from the motion ladder; no raw `duration-*`, springs or inline easing.
 - Nothing appears or leaves on a single frame. Content that replaces a placeholder or joins a list wears `content-in`, a message that appears under a control wears `message-in`, a proportion bar wears `bar-in`, and a block that can also leave uses `Reveal` inside `AnimatePresence`. Switching between sibling views moves sideways through `Pane`, never up from below. Each falls back to a plain fade under reduced motion.
