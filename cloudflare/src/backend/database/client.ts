@@ -1,6 +1,7 @@
 import { Pool, types as postgresTypes } from "pg";
 import type { Env } from "../../types";
-import type { AppApiFunctions } from "./schema";
+import { JSON_FUNCTION_ARGUMENTS, SET_RETURNING_FUNCTIONS } from "./schema.generated.ts";
+import type { AppApiFunctions } from "./schema.ts";
 
 // Dates and timestamps travel as the text PostgreSQL wrote them. The driver's
 // own `Date` objects carry no own properties, so the API JSON they turn into is
@@ -18,28 +19,6 @@ interface SqlResult<TRow> {
   rowCount: number;
   rows: TRow[];
 }
-
-const SET_RETURNING_FUNCTIONS = new Set<string>([
-  "app_api.backend_toggle_support",
-  "app_api.claim_background_jobs",
-  "app_api.claim_event_deliveries",
-  "app_api.claim_operation",
-]);
-
-const JSON_FUNCTION_ARGUMENTS = new Map<string, Set<string>>([
-  ["app_api.backend_complete_initial_setup", new Set(["facility_categories", "issue_categories"])],
-  ["app_api.backend_estimate_category_policy_changes", new Set(["issue_categories"])],
-  ["app_api.backend_estimate_retention_cleanup", new Set(["retention_config"])],
-  ["app_api.backend_save_platform_settings", new Set(["image_settings", "retention_config"])],
-  ["app_api.backend_save_category_management", new Set(["facility_categories", "issue_categories"])],
-  ["app_api.complete_operation", new Set(["action_response"])],
-  ["app_api.fail_operation", new Set(["error_detail"])],
-  ["app_api.record_domain_event", new Set(["payload"])],
-  ["app_api.fail_event_delivery", new Set(["error_info"])],
-  ["app_api.complete_background_job", new Set(["job_result"])],
-  ["app_api.fail_background_job", new Set(["error_info"])],
-  ["app_api.enqueue_background_job", new Set(["payload"])],
-]);
 
 const IDENTIFIER_PATTERN = /^[a-z_][a-z0-9_]*$/u;
 const DATABASE_QUERY_CONCURRENCY = 1;
@@ -124,14 +103,13 @@ class AppDatabaseSession implements DatabaseSession {
     functionName: TName,
     args?: FunctionArgs<TName>,
   ): Promise<FunctionReturn<TName>> {
-    const qualifiedName = `${schema}.${functionName}`;
-    const jsonArguments = JSON_FUNCTION_ARGUMENTS.get(qualifiedName);
+    const jsonArguments = JSON_FUNCTION_ARGUMENTS.get(functionName);
     const entries = Object.entries(args ?? {}).filter(([, value]) => value !== undefined);
     const values = entries.map(([name, value]) =>
-      jsonArguments?.has(name) ? JSON.stringify(value) : value
+      jsonArguments?.includes(name) ? JSON.stringify(value) : value
     );
     const parameters = entries.map(([name], index) => `${quoteIdentifier(name)} => $${index + 1}`).join(", ");
-    const setReturning = SET_RETURNING_FUNCTIONS.has(qualifiedName);
+    const setReturning = SET_RETURNING_FUNCTIONS.has(functionName);
     const rowAlias = setReturning ? "novae_function_row" : "result";
     const sql = `SELECT to_jsonb(${rowAlias}) AS value FROM ${quoteIdentifier(schema)}.${quoteIdentifier(functionName)}(${parameters}) ${rowAlias}`;
     const result = await this.runQuery<{ value: FunctionReturn<TName> }>(sql, values);

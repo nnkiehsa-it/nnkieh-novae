@@ -10,12 +10,10 @@ const warnings = [];
 const moduleLineReviewThreshold = 300;
 const moduleLineLimit = 400;
 // Files that are one contract rather than one responsibility, so the line
-// rules do not apply: generated output, and the hand-written row types that
-// mirror the migrated schema table for table.
+// rules do not apply.
 const generatedModules = new Set([
   "src/services/backend-action-contract.ts",
   "cloudflare/src/backend/database/schema.generated.ts",
-  "cloudflare/src/backend/database/schema.ts",
 ]);
 
 function checkModuleLength(relativePath, source) {

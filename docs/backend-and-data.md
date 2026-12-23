@@ -193,4 +193,4 @@ bun run verify:database-contracts
 
 `cloudflare/src/backend/database/schema.generated.ts` 是 committed artifact，不手動編輯。
 
-Database generator 會連到完整 migration 後的 PostgreSQL，introspect `app_private` column 和 `app_api` signature，再輸出 TypeScript contract。`--check` 模式不接受 schema 與 committed type 不一致。修改 SQL 後若 contract 沒變，也要讓這項檢查證明它確實沒變。
+Database generator 會連到完整 migration 後的 PostgreSQL，introspect `app_private` column 和 `app_api` function，再輸出 row 型別、function 參數與回傳型別，以及 `client.ts` 呼叫時需要的 metadata（哪些 function 回傳多列、哪些參數是 JSON）。新增或修改 function 不必再手寫型別；只有「可以傳 null 的參數」和 check constraint 收窄的欄位寫在 `schema.ts`。`--check` 模式不接受 schema 與 committed type 不一致。修改 SQL 後若 contract 沒變，也要讓這項檢查證明它確實沒變。

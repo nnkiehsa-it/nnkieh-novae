@@ -1,13 +1,13 @@
 // Generated from the fully migrated PostgreSQL schema. Do not edit by hand.
-export type GeneratedJson = null | boolean | number | string | GeneratedJson[] | { [key: string]: GeneratedJson };
+export type Json = boolean | null | number | string | Json[] | { [key: string]: Json | undefined };
 
 export interface GeneratedDatabaseTables {
   "access_assignment_audit": {
     "id": number;
     "actor_uid": string;
     "target_uid": string;
-    "before_value": GeneratedJson;
-    "after_value": GeneratedJson;
+    "before_value": Json;
+    "after_value": Json;
     "created_at": string;
   };
   "admin_audit_log": {
@@ -16,7 +16,7 @@ export interface GeneratedDatabaseTables {
     "action": string;
     "domain": string;
     "target_id": string | null;
-    "detail": GeneratedJson;
+    "detail": Json;
     "created_at": string;
     "operation_id": string | null;
   };
@@ -49,7 +49,7 @@ export interface GeneratedDatabaseTables {
     "id": string;
     "job_type": string;
     "scope_id": string;
-    "payload": GeneratedJson;
+    "payload": Json;
     "status": string;
     "estimated_rows": number;
     "processed_rows": number;
@@ -61,8 +61,8 @@ export interface GeneratedDatabaseTables {
     "locked_at": string | null;
     "started_at": string | null;
     "completed_at": string | null;
-    "result": GeneratedJson;
-    "error_detail": GeneratedJson | null;
+    "result": Json;
+    "error_detail": Json | null;
     "created_by": string;
     "created_at": string;
     "updated_at": string;
@@ -74,8 +74,8 @@ export interface GeneratedDatabaseTables {
     "category_id": string | null;
     "operation": string;
     "actor_uid": string;
-    "before_value": GeneratedJson | null;
-    "after_value": GeneratedJson | null;
+    "before_value": Json | null;
+    "after_value": Json | null;
     "created_at": string;
   };
   "claimable_event_deliveries": {
@@ -88,7 +88,7 @@ export interface GeneratedDatabaseTables {
     "next_attempt_at": string | null;
     "locked_at": string | null;
     "completed_at": string | null;
-    "error_detail": GeneratedJson | null;
+    "error_detail": Json | null;
     "created_at": string | null;
     "updated_at": string | null;
     "expires_at": string | null;
@@ -118,7 +118,7 @@ export interface GeneratedDatabaseTables {
     "event_type": string;
     "actor_uid": string;
     "occurred_at": string;
-    "payload": GeneratedJson;
+    "payload": Json;
     "aggregate_version": number;
   };
   "event_deliveries": {
@@ -131,7 +131,7 @@ export interface GeneratedDatabaseTables {
     "next_attempt_at": string;
     "locked_at": string | null;
     "completed_at": string | null;
-    "error_detail": GeneratedJson | null;
+    "error_detail": Json | null;
     "created_at": string;
     "updated_at": string;
     "expires_at": string;
@@ -141,7 +141,7 @@ export interface GeneratedDatabaseTables {
   };
   "external_cleanup_backlog": {
     "job_id": string;
-    "payload": GeneratedJson;
+    "payload": Json;
     "created_at": string;
   };
   "facility_categories": {
@@ -259,8 +259,8 @@ export interface GeneratedDatabaseTables {
     "id": number;
     "actor_uid": string;
     "revision": number;
-    "before_value": GeneratedJson;
-    "after_value": GeneratedJson;
+    "before_value": Json;
+    "after_value": Json;
     "reason": string;
     "created_at": string;
   };
@@ -285,8 +285,8 @@ export interface GeneratedDatabaseTables {
     "actor_uid": string;
     "action": string;
     "status": string;
-    "response": GeneratedJson | null;
-    "error_detail": GeneratedJson | null;
+    "response": Json | null;
+    "error_detail": Json | null;
     "created_at": string;
     "updated_at": string;
     "expires_at": string;
@@ -436,94 +436,384 @@ export interface GeneratedDatabaseTables {
   };
 }
 
-export const GENERATED_DATABASE_FUNCTION_SIGNATURES = [
-  "backend_announcement_comment_to_json(comment_record app_private.announcement_comments, replies jsonb) -> jsonb",
-  "backend_announcement_to_json(announcement_record app_private.announcements, actor_uid text) -> jsonb",
-  "backend_assert_issue_comment_access(issue_id uuid, actor_uid text, actor_is_admin boolean, private_to_owner_categories text[], review_required_categories text[], public_comment_categories text[]) -> app_private.issues",
-  "backend_comment_to_json(comment_record app_private.comments, replies jsonb) -> jsonb",
-  "backend_commit_user_avatar(actor_uid text, next_avatar_hash text, next_avatar_public_id text, next_avatar_source_url text, next_cached_photo_url text, next_avatar_version integer, next_display_name text) -> jsonb",
-  "backend_complete_initial_setup(actor_uid text, issue_categories jsonb, facility_categories jsonb, issues_enabled boolean, facilities_enabled boolean) -> jsonb",
-  "backend_create_announcement(actor_uid text, announcement_title text, announcement_content text) -> jsonb",
-  "backend_create_announcement_comment(announcement_id uuid, parent_comment_id uuid, actor_uid text, comment_content text) -> jsonb",
-  "backend_create_facility(actor_uid text, facility_title text, facility_location text, facility_content text, facility_category text) -> jsonb",
-  "backend_create_issue(actor_uid text, issue_title text, issue_content text, issue_category text, issue_status text, support_enabled boolean, support_goal integer, support_deadline_at timestamp with time zone, author_is_private boolean, actor_is_admin boolean, private_to_owner_categories text[], review_required_categories text[], author_private_categories text[]) -> jsonb",
-  "backend_create_issue_comment(issue_id uuid, parent_comment_id uuid, actor_uid text, actor_is_admin boolean, comment_content text, private_to_owner_categories text[], review_required_categories text[], public_comment_categories text[]) -> jsonb",
-  "backend_delete_announcement(announcement_id uuid) -> void",
-  "backend_delete_announcement_comment(comment_id uuid, actor_uid text, actor_is_admin boolean) -> jsonb",
-  "backend_delete_facility(facility_id uuid, actor_uid text, actor_can_manage boolean, author_delete_enabled boolean) -> jsonb",
-  "backend_delete_facility_category(category_id text, actor_uid text) -> jsonb",
-  "backend_delete_issue(issue_id uuid, actor_uid text, actor_can_manage boolean, author_delete_enabled boolean) -> jsonb",
-  "backend_delete_issue_category(category_id text, actor_uid text) -> jsonb",
-  "backend_delete_issue_comment(comment_id uuid, actor_uid text, actor_is_admin boolean) -> jsonb",
-  "backend_estimate_category_policy_changes(actor_uid text, issue_categories jsonb, deleted_issue_category_ids text[], announcement_comments_enabled boolean) -> jsonb",
-  "backend_estimate_retention_cleanup(actor_uid text, retention_config jsonb) -> jsonb",
-  "backend_facility_affected(facility app_private.facility_reports, actor_uid text) -> boolean",
-  "backend_facility_fields(facility app_private.facility_reports, actor_uid text, current_user_affected boolean, can_manage boolean) -> jsonb",
-  "backend_get_access_context(actor_uid text) -> jsonb",
-  "backend_get_announcement(announcement_id uuid, actor_uid text) -> jsonb",
-  "backend_get_announcement_unread_hint(actor_uid text) -> jsonb",
-  "backend_get_facility(facility_id uuid, actor_uid text, actor_can_manage boolean) -> jsonb",
-  "backend_get_issue(issue_id uuid, actor_uid text, actor_is_admin boolean, private_to_owner_categories text[], review_required_categories text[], author_private_categories text[]) -> jsonb",
-  "backend_get_notification_read_state(actor_uid text) -> jsonb",
-  "backend_get_notification_unread_hint(actor_uid text, actor_is_admin boolean) -> jsonb",
-  "backend_get_platform_admin_notification_preferences(actor_uid text) -> jsonb",
-  "backend_get_session_bootstrap_snapshot(actor_uid text, actor_is_admin boolean, actor_email text, actor_name text, actor_photo_url text, record_visit boolean) -> jsonb",
-  "backend_issue_fields(issue_record app_private.issues, actor_uid text, actor_is_admin boolean, current_user_supported boolean) -> jsonb",
-  "backend_issue_list_to_json(issue_record app_private.issues, actor_uid text, actor_is_admin boolean, current_user_supported boolean, private_to_owner_categories text[], review_required_categories text[], author_private_categories text[]) -> jsonb",
-  "backend_issue_to_json(issue_record app_private.issues, actor_uid text, actor_is_admin boolean, private_to_owner_categories text[], review_required_categories text[], author_private_categories text[]) -> jsonb",
-  "backend_list_admin_activity(window_hours integer, before_occurred_at timestamp with time zone, before_key text, page_limit integer) -> jsonb",
-  "backend_list_admin_audit(search_query text, page_limit integer, page_offset integer) -> jsonb",
-  "backend_list_admin_users(search_query text, page_limit integer, page_offset integer) -> jsonb",
-  "backend_list_announcement_comments(announcement_id uuid, cursor_id uuid, cursor_created_at timestamp with time zone, page_size integer, sort_name text) -> jsonb",
-  "backend_list_announcements(actor_uid text, page_size integer, cursor_id uuid, cursor_published_at timestamp with time zone) -> jsonb",
-  "backend_list_announcements_snapshot(actor_uid text, page_size integer, cursor_id uuid, cursor_published_at timestamp with time zone) -> jsonb",
-  "backend_list_facilities(actor_uid text, actor_is_admin boolean, managed_category_ids text[], category_filter text, bucket text, status_filter text, search_query text, sort_name text, cursor_created_at timestamp with time zone, cursor_number integer, cursor_id uuid, page_size integer) -> jsonb",
-  "backend_list_facilities_snapshot(actor_uid text, actor_is_admin boolean, managed_category_ids text[], category_filter text, bucket text, status_filter text, search_query text, sort_name text, cursor_created_at timestamp with time zone, cursor_number integer, cursor_id uuid, page_size integer) -> jsonb",
-  "backend_list_issue_comments(issue_id uuid, actor_uid text, actor_is_admin boolean, cursor_id uuid, cursor_created_at timestamp with time zone, page_size integer, sort_name text, private_to_owner_categories text[], review_required_categories text[], public_comment_categories text[]) -> jsonb",
-  "backend_list_issues(action_name text, actor_uid text, actor_is_admin boolean, active_filter text, status_bucket text, sort_name text, page_size integer, title_query text, cursor_id uuid, cursor_created_at timestamp with time zone, cursor_sort_date timestamp with time zone, cursor_sort_number integer, private_to_owner_categories text[], review_required_categories text[], author_private_categories text[]) -> jsonb",
-  "backend_list_issues_snapshot(action_name text, actor_uid text, actor_can_manage boolean, active_filter text, status_bucket text, sort_name text, page_size integer, title_query text, cursor_id uuid, cursor_created_at timestamp with time zone, cursor_sort_date timestamp with time zone, cursor_sort_number integer) -> jsonb",
-  "backend_list_notifications(actor_uid text, actor_is_admin boolean, notification_source text, page_size integer, cursor_id uuid, cursor_created_at timestamp with time zone) -> jsonb",
-  "backend_list_platform_jobs(actor_uid text, page_limit integer) -> jsonb",
-  "backend_list_user_issues(actor_uid text, actor_is_admin boolean, status_bucket text, sort_name text, page_size integer, cursor_id uuid, cursor_created_at timestamp with time zone, cursor_sort_date timestamp with time zone, cursor_sort_number integer, private_to_owner_categories text[], review_required_categories text[], author_private_categories text[], title_query text) -> jsonb",
-  "backend_list_user_issues_snapshot(actor_uid text, actor_is_admin boolean, status_bucket text, sort_name text, page_size integer, cursor_id uuid, cursor_created_at timestamp with time zone, cursor_sort_date timestamp with time zone, cursor_sort_number integer, title_query text) -> jsonb",
-  "backend_mark_announcements_opened(actor_uid text, opened_through timestamp with time zone) -> jsonb",
-  "backend_mark_notifications_opened(actor_uid text, opened_at timestamp with time zone) -> jsonb",
-  "backend_moderate_issue_status(issue_id uuid, actor_uid text, actor_is_admin boolean, next_status text, review_rejection_reason text, support_deadline_at timestamp with time zone, review_approved_at timestamp with time zone, result_content text, private_to_owner_categories text[], review_required_categories text[], author_private_categories text[]) -> jsonb",
-  "backend_notification_state_to_json(state_record app_private.notification_states) -> jsonb",
-  "backend_notification_to_json(notification_record app_private.notifications, opened_at timestamp with time zone) -> jsonb",
-  "backend_platform_admin_notification_recipients(notification_kind text) -> jsonb",
-  "backend_process_platform_job_batch(batch_size integer) -> jsonb",
-  "backend_push_notification_preference(actor_uid text, device_id text, permission text) -> jsonb",
-  "backend_reconcile_platform_admins(actor_uid text, admin_emails text[]) -> jsonb",
-  "backend_reconcile_scope_target_admin(actor_uid text, target_uid text, admin_emails text[]) -> boolean",
-  "backend_register_push_token(actor_uid text, device_id text, token text, permission text, platform text, user_agent text) -> jsonb",
-  "backend_save_announcement_image_policy(actor_uid text, max_images integer, comment_max_images integer) -> void",
-  "backend_save_category_management(actor_uid text, issue_categories jsonb, facility_categories jsonb, deleted_issue_category_ids text[], deleted_facility_category_ids text[], issues_enabled boolean, facilities_enabled boolean, announcement_comments_enabled boolean) -> jsonb",
-  "backend_save_platform_settings(actor_uid text, image_settings jsonb, retention_config jsonb) -> jsonb",
-  "backend_set_announcement_like(announcement_id uuid, actor_uid text, liked boolean) -> jsonb",
-  "backend_toggle_facility_affected(facility_id uuid, actor_uid text) -> jsonb",
-  "backend_toggle_support(issue_id uuid, actor_uid text, remove_support boolean) -> TABLE(supported boolean, support_count integer, goal_met boolean)",
-  "backend_update_facility_status(facility_id uuid, actor_uid text, actor_can_manage boolean, next_status text, result_content text) -> jsonb",
-  "backend_update_platform_admin_notification_preferences(actor_uid text, issue_notifications_enabled boolean, facility_notifications_enabled boolean, comment_notifications_enabled boolean) -> jsonb",
-  "backend_update_platform_features(actor_uid text, issues_enabled boolean, facilities_enabled boolean) -> jsonb",
-  "backend_update_user_access_scope(actor_uid text, target_uid text, scope_kind text, category_id text, grant_access boolean) -> jsonb",
-  "claim_background_jobs(requested_batch_size integer) -> TABLE(id uuid, job_type text, scope_id text, payload jsonb, status text, estimated_rows bigint, processed_rows bigint, affected_rows bigint, batch_size integer, attempt_count integer, last_attempt_id uuid, next_attempt_at timestamp with time zone, locked_at timestamp with time zone, started_at timestamp with time zone, completed_at timestamp with time zone, result jsonb, error_detail jsonb, created_by text, created_at timestamp with time zone, updated_at timestamp with time zone, expires_at timestamp with time zone)",
-  "claim_event_deliveries(target_destination text, batch_size integer) -> TABLE(delivery_id uuid, event_id uuid, operation_id uuid, destination text, attempt_count integer, event_type text, aggregate_type text, aggregate_id text, actor_uid text, occurred_at timestamp with time zone, payload jsonb, aggregate_version integer, last_attempt_id uuid)",
-  "claim_operation(operation_id uuid, actor_uid text, action_name text) -> TABLE(claimed boolean, completed boolean, response jsonb)",
-  "complete_background_job(job_id uuid, attempt_id uuid, job_result jsonb) -> void",
-  "complete_event_delivery(delivery_id uuid, attempt_id uuid) -> void",
-  "complete_operation(operation_id uuid, action_response jsonb) -> void",
-  "enqueue_background_job(job_type text, scope_id text, payload jsonb, created_by text) -> uuid",
-  "fail_background_job(job_id uuid, attempt_id uuid, error_info jsonb) -> void",
-  "fail_event_delivery(delivery_id uuid, attempt_id uuid, error_info jsonb) -> void",
-  "fail_operation(operation_id uuid, error_detail jsonb) -> void",
-  "get_admin_overview(window_hours integer) -> jsonb",
-  "get_platform_dashboard_snapshot() -> jsonb",
-  "pending_delivery_destinations() -> text[]",
-  "record_domain_event(operation_id uuid, aggregate_type text, aggregate_id text, event_type text, actor_uid text, payload jsonb, destinations text[]) -> uuid",
-  "reject_expired_support_issues() -> integer",
-  "run_scheduled_maintenance_cleanup() -> jsonb",
-  "save_operation_policies(actor_uid text, expected_revision integer, policy_values jsonb, reason text) -> jsonb",
-  "set_operation_context(operation_id uuid) -> void",
-] as const;
+export interface GeneratedDatabaseFunctions {
+  "backend_announcement_comment_to_json": {
+    Args: { "comment_record": GeneratedDatabaseTables["announcement_comments"]; "replies"?: Json };
+    Returns: Json;
+  };
+  "backend_announcement_to_json": {
+    Args: { "announcement_record": GeneratedDatabaseTables["announcements"]; "actor_uid": string };
+    Returns: Json;
+  };
+  "backend_assert_issue_comment_access": {
+    Args: { "issue_id": string; "actor_uid": string; "actor_is_admin": boolean; "private_to_owner_categories": string[]; "review_required_categories": string[]; "public_comment_categories": string[] };
+    Returns: GeneratedDatabaseTables["issues"];
+  };
+  "backend_comment_to_json": {
+    Args: { "comment_record": GeneratedDatabaseTables["comments"]; "replies"?: Json };
+    Returns: Json;
+  };
+  "backend_commit_user_avatar": {
+    Args: { "actor_uid": string; "next_avatar_hash": string; "next_avatar_public_id": string; "next_avatar_source_url": string; "next_cached_photo_url": string; "next_avatar_version": number; "next_display_name": string };
+    Returns: Json;
+  };
+  "backend_complete_initial_setup": {
+    Args: { "actor_uid": string; "issue_categories": Json; "facility_categories": Json; "issues_enabled": boolean; "facilities_enabled": boolean };
+    Returns: Json;
+  };
+  "backend_create_announcement": {
+    Args: { "actor_uid": string; "announcement_title": string; "announcement_content": string };
+    Returns: Json;
+  };
+  "backend_create_announcement_comment": {
+    Args: { "announcement_id": string; "parent_comment_id": string; "actor_uid": string; "comment_content": string };
+    Returns: Json;
+  };
+  "backend_create_facility": {
+    Args: { "actor_uid": string; "facility_title": string; "facility_location": string; "facility_content": string; "facility_category": string };
+    Returns: Json;
+  };
+  "backend_create_issue": {
+    Args: { "actor_uid": string; "issue_title": string; "issue_content": string; "issue_category": string; "issue_status": string; "support_enabled": boolean; "support_goal": number; "support_deadline_at": string; "author_is_private": boolean; "actor_is_admin": boolean; "private_to_owner_categories": string[]; "review_required_categories": string[]; "author_private_categories": string[] };
+    Returns: Json;
+  };
+  "backend_create_issue_comment": {
+    Args: { "issue_id": string; "parent_comment_id": string; "actor_uid": string; "actor_is_admin": boolean; "comment_content": string; "private_to_owner_categories": string[]; "review_required_categories": string[]; "public_comment_categories": string[] };
+    Returns: Json;
+  };
+  "backend_delete_announcement": {
+    Args: { "announcement_id": string };
+    Returns: void;
+  };
+  "backend_delete_announcement_comment": {
+    Args: { "comment_id": string; "actor_uid": string; "actor_is_admin": boolean };
+    Returns: Json;
+  };
+  "backend_delete_facility": {
+    Args: { "facility_id": string; "actor_uid": string; "actor_can_manage": boolean; "author_delete_enabled": boolean };
+    Returns: Json;
+  };
+  "backend_delete_facility_category": {
+    Args: { "category_id": string; "actor_uid": string };
+    Returns: Json;
+  };
+  "backend_delete_issue": {
+    Args: { "issue_id": string; "actor_uid": string; "actor_can_manage": boolean; "author_delete_enabled": boolean };
+    Returns: Json;
+  };
+  "backend_delete_issue_category": {
+    Args: { "category_id": string; "actor_uid": string };
+    Returns: Json;
+  };
+  "backend_delete_issue_comment": {
+    Args: { "comment_id": string; "actor_uid": string; "actor_is_admin": boolean };
+    Returns: Json;
+  };
+  "backend_estimate_category_policy_changes": {
+    Args: { "actor_uid": string; "issue_categories": Json; "deleted_issue_category_ids": string[]; "announcement_comments_enabled": boolean };
+    Returns: Json;
+  };
+  "backend_estimate_retention_cleanup": {
+    Args: { "actor_uid": string; "retention_config": Json };
+    Returns: Json;
+  };
+  "backend_facility_affected": {
+    Args: { "facility": GeneratedDatabaseTables["facility_reports"]; "actor_uid": string };
+    Returns: boolean;
+  };
+  "backend_facility_fields": {
+    Args: { "facility": GeneratedDatabaseTables["facility_reports"]; "actor_uid": string; "current_user_affected": boolean; "can_manage": boolean };
+    Returns: Json;
+  };
+  "backend_get_access_context": {
+    Args: { "actor_uid": string };
+    Returns: Json;
+  };
+  "backend_get_announcement": {
+    Args: { "announcement_id": string; "actor_uid": string };
+    Returns: Json;
+  };
+  "backend_get_announcement_unread_hint": {
+    Args: { "actor_uid": string };
+    Returns: Json;
+  };
+  "backend_get_facility": {
+    Args: { "facility_id": string; "actor_uid": string; "actor_can_manage": boolean };
+    Returns: Json;
+  };
+  "backend_get_issue": {
+    Args: { "issue_id": string; "actor_uid": string; "actor_is_admin": boolean; "private_to_owner_categories": string[]; "review_required_categories": string[]; "author_private_categories": string[] };
+    Returns: Json;
+  };
+  "backend_get_notification_read_state": {
+    Args: { "actor_uid": string };
+    Returns: Json;
+  };
+  "backend_get_notification_unread_hint": {
+    Args: { "actor_uid": string; "actor_is_admin": boolean };
+    Returns: Json;
+  };
+  "backend_get_platform_admin_notification_preferences": {
+    Args: { "actor_uid": string };
+    Returns: Json;
+  };
+  "backend_get_session_bootstrap_snapshot": {
+    Args: { "actor_uid": string; "actor_is_admin": boolean; "actor_email": string; "actor_name": string; "actor_photo_url": string; "record_visit": boolean };
+    Returns: Json;
+  };
+  "backend_issue_fields": {
+    Args: { "issue_record": GeneratedDatabaseTables["issues"]; "actor_uid": string; "actor_is_admin": boolean; "current_user_supported": boolean };
+    Returns: Json;
+  };
+  "backend_issue_list_to_json": {
+    Args: { "issue_record": GeneratedDatabaseTables["issues"]; "actor_uid": string; "actor_is_admin": boolean; "current_user_supported": boolean; "private_to_owner_categories": string[]; "review_required_categories": string[]; "author_private_categories": string[] };
+    Returns: Json;
+  };
+  "backend_issue_to_json": {
+    Args: { "issue_record": GeneratedDatabaseTables["issues"]; "actor_uid": string; "actor_is_admin": boolean; "private_to_owner_categories": string[]; "review_required_categories": string[]; "author_private_categories": string[] };
+    Returns: Json;
+  };
+  "backend_list_admin_activity": {
+    Args: { "window_hours"?: number; "before_occurred_at"?: string; "before_key"?: string; "page_limit"?: number };
+    Returns: Json;
+  };
+  "backend_list_admin_audit": {
+    Args: { "search_query"?: string; "page_limit"?: number; "page_offset"?: number };
+    Returns: Json;
+  };
+  "backend_list_admin_users": {
+    Args: { "search_query"?: string; "page_limit"?: number; "page_offset"?: number };
+    Returns: Json;
+  };
+  "backend_list_announcement_comments": {
+    Args: { "announcement_id": string; "cursor_id": string; "cursor_created_at": string; "page_size": number; "sort_name": string };
+    Returns: Json;
+  };
+  "backend_list_announcements": {
+    Args: { "actor_uid": string; "page_size": number; "cursor_id": string; "cursor_published_at": string };
+    Returns: Json;
+  };
+  "backend_list_announcements_snapshot": {
+    Args: { "actor_uid": string; "page_size": number; "cursor_id": string; "cursor_published_at": string };
+    Returns: Json;
+  };
+  "backend_list_facilities": {
+    Args: { "actor_uid": string; "actor_is_admin": boolean; "managed_category_ids": string[]; "category_filter": string; "bucket": string; "status_filter": string; "search_query": string; "sort_name": string; "cursor_created_at": string; "cursor_number": number; "cursor_id": string; "page_size": number };
+    Returns: Json;
+  };
+  "backend_list_facilities_snapshot": {
+    Args: { "actor_uid": string; "actor_is_admin": boolean; "managed_category_ids": string[]; "category_filter": string; "bucket": string; "status_filter": string; "search_query": string; "sort_name": string; "cursor_created_at": string; "cursor_number": number; "cursor_id": string; "page_size": number };
+    Returns: Json;
+  };
+  "backend_list_issue_comments": {
+    Args: { "issue_id": string; "actor_uid": string; "actor_is_admin": boolean; "cursor_id": string; "cursor_created_at": string; "page_size": number; "sort_name": string; "private_to_owner_categories": string[]; "review_required_categories": string[]; "public_comment_categories": string[] };
+    Returns: Json;
+  };
+  "backend_list_issues": {
+    Args: { "action_name": string; "actor_uid": string; "actor_is_admin": boolean; "active_filter": string; "status_bucket": string; "sort_name": string; "page_size": number; "title_query": string; "cursor_id": string; "cursor_created_at": string; "cursor_sort_date": string; "cursor_sort_number": number; "private_to_owner_categories": string[]; "review_required_categories": string[]; "author_private_categories": string[] };
+    Returns: Json;
+  };
+  "backend_list_issues_snapshot": {
+    Args: { "action_name": string; "actor_uid": string; "actor_can_manage": boolean; "active_filter": string; "status_bucket": string; "sort_name": string; "page_size": number; "title_query": string; "cursor_id": string; "cursor_created_at": string; "cursor_sort_date": string; "cursor_sort_number": number };
+    Returns: Json;
+  };
+  "backend_list_notifications": {
+    Args: { "actor_uid": string; "actor_is_admin": boolean; "notification_source": string; "page_size": number; "cursor_id": string; "cursor_created_at": string };
+    Returns: Json;
+  };
+  "backend_list_platform_jobs": {
+    Args: { "actor_uid": string; "page_limit"?: number };
+    Returns: Json;
+  };
+  "backend_list_user_issues": {
+    Args: { "actor_uid": string; "actor_is_admin": boolean; "status_bucket": string; "sort_name": string; "page_size": number; "cursor_id": string; "cursor_created_at": string; "cursor_sort_date": string; "cursor_sort_number": number; "private_to_owner_categories": string[]; "review_required_categories": string[]; "author_private_categories": string[]; "title_query": string };
+    Returns: Json;
+  };
+  "backend_list_user_issues_snapshot": {
+    Args: { "actor_uid": string; "actor_is_admin": boolean; "status_bucket": string; "sort_name": string; "page_size": number; "cursor_id": string; "cursor_created_at": string; "cursor_sort_date": string; "cursor_sort_number": number; "title_query": string };
+    Returns: Json;
+  };
+  "backend_mark_announcements_opened": {
+    Args: { "actor_uid": string; "opened_through": string };
+    Returns: Json;
+  };
+  "backend_mark_notifications_opened": {
+    Args: { "actor_uid": string; "opened_at": string };
+    Returns: Json;
+  };
+  "backend_moderate_issue_status": {
+    Args: { "issue_id": string; "actor_uid": string; "actor_is_admin": boolean; "next_status": string; "review_rejection_reason": string; "support_deadline_at": string; "review_approved_at": string; "result_content": string; "private_to_owner_categories": string[]; "review_required_categories": string[]; "author_private_categories": string[] };
+    Returns: Json;
+  };
+  "backend_notification_state_to_json": {
+    Args: { "state_record": GeneratedDatabaseTables["notification_states"] };
+    Returns: Json;
+  };
+  "backend_notification_to_json": {
+    Args: { "notification_record": GeneratedDatabaseTables["notifications"]; "opened_at": string };
+    Returns: Json;
+  };
+  "backend_platform_admin_notification_recipients": {
+    Args: { "notification_kind": string };
+    Returns: Json;
+  };
+  "backend_process_platform_job_batch": {
+    Args: { "batch_size"?: number };
+    Returns: Json;
+  };
+  "backend_push_notification_preference": {
+    Args: { "actor_uid": string; "device_id": string; "permission": string };
+    Returns: Json;
+  };
+  "backend_reconcile_platform_admins": {
+    Args: { "actor_uid": string; "admin_emails": string[] };
+    Returns: Json;
+  };
+  "backend_reconcile_scope_target_admin": {
+    Args: { "actor_uid": string; "target_uid": string; "admin_emails": string[] };
+    Returns: boolean;
+  };
+  "backend_register_push_token": {
+    Args: { "actor_uid": string; "device_id": string; "token": string; "permission": string; "platform": string; "user_agent": string };
+    Returns: Json;
+  };
+  "backend_save_announcement_image_policy": {
+    Args: { "actor_uid": string; "max_images": number; "comment_max_images": number };
+    Returns: void;
+  };
+  "backend_save_category_management": {
+    Args: { "actor_uid": string; "issue_categories": Json; "facility_categories": Json; "deleted_issue_category_ids": string[]; "deleted_facility_category_ids": string[]; "issues_enabled": boolean; "facilities_enabled": boolean; "announcement_comments_enabled": boolean };
+    Returns: Json;
+  };
+  "backend_save_platform_settings": {
+    Args: { "actor_uid": string; "image_settings": Json; "retention_config": Json };
+    Returns: Json;
+  };
+  "backend_set_announcement_like": {
+    Args: { "announcement_id": string; "actor_uid": string; "liked": boolean };
+    Returns: Json;
+  };
+  "backend_toggle_facility_affected": {
+    Args: { "facility_id": string; "actor_uid": string };
+    Returns: Json;
+  };
+  "backend_toggle_support": {
+    Args: { "issue_id": string; "actor_uid": string; "remove_support": boolean };
+    Returns: Array<{ "supported": boolean; "support_count": number; "goal_met": boolean }>;
+  };
+  "backend_update_facility_status": {
+    Args: { "facility_id": string; "actor_uid": string; "actor_can_manage": boolean; "next_status": string; "result_content"?: string };
+    Returns: Json;
+  };
+  "backend_update_platform_admin_notification_preferences": {
+    Args: { "actor_uid": string; "issue_notifications_enabled": boolean; "facility_notifications_enabled": boolean; "comment_notifications_enabled": boolean };
+    Returns: Json;
+  };
+  "backend_update_platform_features": {
+    Args: { "actor_uid": string; "issues_enabled": boolean; "facilities_enabled": boolean };
+    Returns: Json;
+  };
+  "backend_update_user_access_scope": {
+    Args: { "actor_uid": string; "target_uid": string; "scope_kind": string; "category_id": string; "grant_access": boolean };
+    Returns: Json;
+  };
+  "claim_background_jobs": {
+    Args: { "requested_batch_size"?: number };
+    Returns: Array<{ "id": string; "job_type": string; "scope_id": string; "payload": Json; "status": string; "estimated_rows": number; "processed_rows": number; "affected_rows": number; "batch_size": number; "attempt_count": number; "last_attempt_id": string; "next_attempt_at": string; "locked_at": string; "started_at": string; "completed_at": string; "result": Json; "error_detail": Json; "created_by": string; "created_at": string; "updated_at": string; "expires_at": string }>;
+  };
+  "claim_event_deliveries": {
+    Args: { "target_destination": string; "batch_size"?: number };
+    Returns: Array<{ "delivery_id": string; "event_id": string; "operation_id": string; "destination": string; "attempt_count": number; "event_type": string; "aggregate_type": string; "aggregate_id": string; "actor_uid": string; "occurred_at": string; "payload": Json; "aggregate_version": number; "last_attempt_id": string }>;
+  };
+  "claim_operation": {
+    Args: { "operation_id": string; "actor_uid": string; "action_name": string };
+    Returns: Array<{ "claimed": boolean; "completed": boolean; "response": Json }>;
+  };
+  "complete_background_job": {
+    Args: { "job_id": string; "attempt_id": string; "job_result"?: Json };
+    Returns: void;
+  };
+  "complete_event_delivery": {
+    Args: { "delivery_id": string; "attempt_id": string };
+    Returns: void;
+  };
+  "complete_operation": {
+    Args: { "operation_id": string; "action_response": Json };
+    Returns: void;
+  };
+  "enqueue_background_job": {
+    Args: { "job_type": string; "scope_id": string; "payload"?: Json; "created_by"?: string };
+    Returns: string;
+  };
+  "fail_background_job": {
+    Args: { "job_id": string; "attempt_id": string; "error_info": Json };
+    Returns: void;
+  };
+  "fail_event_delivery": {
+    Args: { "delivery_id": string; "attempt_id": string; "error_info": Json };
+    Returns: void;
+  };
+  "fail_operation": {
+    Args: { "operation_id": string; "error_detail": Json };
+    Returns: void;
+  };
+  "get_admin_overview": {
+    Args: { "window_hours"?: number };
+    Returns: Json;
+  };
+  "get_platform_dashboard_snapshot": {
+    Args: Record<string, never>;
+    Returns: Json;
+  };
+  "pending_delivery_destinations": {
+    Args: Record<string, never>;
+    Returns: string[];
+  };
+  "record_domain_event": {
+    Args: { "operation_id": string; "aggregate_type": string; "aggregate_id": string; "event_type": string; "actor_uid": string; "payload"?: Json; "destinations"?: string[] };
+    Returns: string;
+  };
+  "reject_expired_support_issues": {
+    Args: Record<string, never>;
+    Returns: number;
+  };
+  "run_scheduled_maintenance_cleanup": {
+    Args: Record<string, never>;
+    Returns: Json;
+  };
+  "save_operation_policies": {
+    Args: { "actor_uid": string; "expected_revision": number; "policy_values": Json; "reason": string };
+    Returns: Json;
+  };
+  "set_operation_context": {
+    Args: { "operation_id": string };
+    Returns: void;
+  };
+}
 
+/** Functions that answer with rows rather than one value. */
+export const SET_RETURNING_FUNCTIONS: ReadonlySet<string> = new Set([
+  "backend_toggle_support",
+  "claim_background_jobs",
+  "claim_event_deliveries",
+  "claim_operation",
+]);
+
+/** Arguments the driver must send as JSON text; it would turn a bare array into a PostgreSQL array. */
+export const JSON_FUNCTION_ARGUMENTS: ReadonlyMap<string, readonly string[]> = new Map([
+  ["backend_announcement_comment_to_json", ["replies"]],
+  ["backend_comment_to_json", ["replies"]],
+  ["backend_complete_initial_setup", ["issue_categories","facility_categories"]],
+  ["backend_estimate_category_policy_changes", ["issue_categories"]],
+  ["backend_estimate_retention_cleanup", ["retention_config"]],
+  ["backend_save_category_management", ["issue_categories","facility_categories"]],
+  ["backend_save_platform_settings", ["image_settings","retention_config"]],
+  ["complete_background_job", ["job_result"]],
+  ["complete_operation", ["action_response"]],
+  ["enqueue_background_job", ["payload"]],
+  ["fail_background_job", ["error_info"]],
+  ["fail_event_delivery", ["error_info"]],
+  ["fail_operation", ["error_detail"]],
+  ["record_domain_event", ["payload"]],
+  ["save_operation_policies", ["policy_values"]],
+]);
