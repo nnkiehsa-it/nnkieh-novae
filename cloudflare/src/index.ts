@@ -173,7 +173,7 @@ async function handleCloudinary(
   operationId: string,
 ) {
   const body = await readBody(request);
-  if (!await verifyCloudinarySignature(request, body, env.CLOUDINARY_API_SECRET)) {
+  if (!verifyCloudinarySignature(request, body, env.CLOUDINARY_API_SECRET)) {
     return apiErrorResponse(request, env, operationId, "invalid-signature");
   }
   await claimCloudinaryIngress(env, clientIp(request));

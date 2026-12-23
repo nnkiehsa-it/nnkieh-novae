@@ -1,7 +1,5 @@
-import {
-  sha256Hex,
-  uploadCloudinaryAuthenticatedImage,
-} from "../shared/cloudinary.ts";
+import { createHash } from "node:crypto";
+import { uploadCloudinaryAuthenticatedImage } from "../shared/cloudinary.ts";
 import { createMediaDeliveryUrl } from "../shared/media-delivery.ts";
 import { operationPolicy } from "../shared/operation-policies.ts";
 import { asString } from "../shared/json.ts";
@@ -64,7 +62,7 @@ export async function cacheUserAvatar(_input: ActionInput<"cacheUserAvatar">, au
   }
   const imageBuffer = await imageResponse.arrayBuffer();
   if (imageBuffer.byteLength > 5 * 1024 * 1024) throw new Error("validation-invalid");
-  const avatarHash = await sha256Hex(imageBuffer);
+  const avatarHash = createHash("sha256").update(new Uint8Array(imageBuffer)).digest("hex");
   if (existing?.avatar_hash === avatarHash && existing.cached_photo_url && existing.avatar_public_id) {
     const revalidatedAt = new Date().toISOString();
     await database.sql`

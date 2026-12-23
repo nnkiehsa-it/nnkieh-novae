@@ -1,6 +1,6 @@
 import { optionalEnv, requireEnv } from "./env.ts";
 import { asRecord, asString } from "./json.ts";
-import { createRemoteJWKSet, jwtVerify } from "jose";
+import { createRemoteJWKSet, decodeJwt, jwtVerify } from "jose";
 
 export interface FirebaseAuthContext {
   customAttributes: string;
@@ -43,39 +43,30 @@ function cacheableFirebaseUser(firebaseUser: Record<string, unknown>) {
   };
 }
 
-function cacheFirebaseUserInMemory(
-  uid: string,
-  user: Record<string, unknown>,
-  maxAgeMs = FIREBASE_USER_MEMORY_CACHE_MS,
-) {
-  if (maxAgeMs <= 0) return;
+function cacheFirebaseUser(uid: string, firebaseUser: Record<string, unknown>) {
   if (!firebaseUserMemoryCache.has(uid) && firebaseUserMemoryCache.size >= FIREBASE_USER_MEMORY_CACHE_MAX) {
     const oldestKey = firebaseUserMemoryCache.keys().next().value;
-    if (typeof oldestKey === "string") firebaseUserMemoryCache.delete(oldestKey);
+    if (oldestKey) firebaseUserMemoryCache.delete(oldestKey);
   }
-  firebaseUserMemoryCache.set(uid, { expiresAt: Date.now() + maxAgeMs, user });
+  firebaseUserMemoryCache.set(uid, {
+    expiresAt: Date.now() + FIREBASE_USER_MEMORY_CACHE_MS,
+    user: cacheableFirebaseUser(firebaseUser),
+  });
 }
 
-async function readCachedFirebaseUser(uid: string) {
+function readCachedFirebaseUser(uid: string) {
   const memoryCached = firebaseUserMemoryCache.get(uid);
   if (memoryCached && memoryCached.expiresAt > Date.now()) return memoryCached.user;
   firebaseUserMemoryCache.delete(uid);
   return null;
 }
 
-async function cacheFirebaseUser(uid: string, firebaseUser: Record<string, unknown>) {
-  const user = cacheableFirebaseUser(firebaseUser);
-  cacheFirebaseUserInMemory(uid, user);
-}
-
-function decodeJwtPayload(token: string) {
+/** The emulator does not sign its tokens, so there is only a payload to read. */
+function decodeEmulatorToken(token: string): Record<string, unknown> {
   try {
-    const payload = token.split(".")[1] ?? "";
-    const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
-    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
-    return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(padded), (char) => char.charCodeAt(0)))) as Record<string, unknown>;
+    return decodeJwt(token);
   } catch {
-    return {};
+    throw new Error("unauthenticated");
   }
 }
 
@@ -115,7 +106,7 @@ export async function requireVerifiedFirebaseUser(request: Request): Promise<Fir
   const projectId = requireEnv("FIREBASE_PROJECT_ID");
   let payload: Record<string, unknown>;
   if (firebaseAuthEmulatorHost()) {
-    payload = decodeJwtPayload(idToken);
+    payload = decodeEmulatorToken(idToken);
     const now = Math.floor(Date.now() / 1000);
     if (payload.aud !== projectId || payload.iss !== `https://securetoken.google.com/${projectId}`
       || typeof payload.exp !== "number" || payload.exp <= now) throw new Error("unauthenticated");
@@ -132,10 +123,10 @@ export async function requireVerifiedFirebaseUser(request: Request): Promise<Fir
   }
   const uid = asString(payload.sub);
   if (!uid) throw new Error("unauthenticated");
-  let firebaseUser = await readCachedFirebaseUser(uid);
+  let firebaseUser = readCachedFirebaseUser(uid);
   if (!firebaseUser) {
     firebaseUser = await lookupFirebaseUser(idToken);
-    await cacheFirebaseUser(uid, firebaseUser);
+    cacheFirebaseUser(uid, firebaseUser);
   }
   const lookupUid = asString(firebaseUser.localId);
   const tokenAuthTime = typeof payload.auth_time === "number" ? payload.auth_time : 0;

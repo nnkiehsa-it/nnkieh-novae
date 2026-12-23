@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { asString } from "../shared/json.ts";
 import type { EventDeliveryItem } from "./delivery-attempt.ts";
 
@@ -31,28 +32,16 @@ function preview(value: unknown) {
 export function isCommentNotificationType(type: string) {
   return type === "issue_comment_created" || type === "announcement_comment_created";
 }
-function uuidToBytes(uuid: string) {
-  return Uint8Array.from(
-    uuid.replace(/-/gu, "").match(/.{2}/gu)?.map((byte) => parseInt(byte, 16)) ?? [],
-  );
-}
-function bytesToUuid(bytes: Uint8Array) {
-  const hex = Array.from(bytes)
-    .map((byte) => byte.toString(16).padStart(2, "0"))
-    .join("");
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
-}
-export async function deterministicNotificationId(eventId: string, kind: string) {
-  const namespaceBytes = uuidToBytes(NOTIFICATION_ID_NAMESPACE);
-  const nameBytes = new TextEncoder().encode(`${eventId}:${kind}`);
-  const bytes = new Uint8Array(namespaceBytes.length + nameBytes.length);
-  bytes.set(namespaceBytes);
-  bytes.set(nameBytes, namespaceBytes.length);
-  const hash = new Uint8Array(await crypto.subtle.digest("SHA-1", bytes));
-  const uuidBytes = hash.slice(0, 16);
-  uuidBytes[6] = (uuidBytes[6] & 0x0f) | 0x50;
-  uuidBytes[8] = (uuidBytes[8] & 0x3f) | 0x80;
-  return bytesToUuid(uuidBytes);
+/** A version 5 UUID, so a delivery that is retried names the same notification. */
+export function deterministicNotificationId(eventId: string, kind: string) {
+  const bytes = createHash("sha1")
+    .update(Buffer.from(NOTIFICATION_ID_NAMESPACE.replaceAll("-", ""), "hex"))
+    .update(`${eventId}:${kind}`)
+    .digest();
+  bytes[6] = (bytes[6] & 0x0f) | 0x50;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = bytes.toString("hex", 0, 16);
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 export function resolveNotificationPayload(item: EventDeliveryItem): Record<string, unknown> | null {
   const { event_type, aggregate_id, actor_uid, payload } = item;

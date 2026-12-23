@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { Env } from "../../types";
 import type { AppDatabaseClient } from "../database/client.ts";
 import { isInvalidFcmTokenError, sendFcmMessage } from "../shared/fcm.ts";
@@ -55,7 +56,7 @@ export async function processInAppDeliveries(database: AppDatabaseClient, env: E
       const realtimeNotifications: RealtimeDelivery[] = [];
       if (base) {
         if (base.source === "broadcast") {
-          const id = await deterministicNotificationId(item.event_id, "broadcast");
+          const id = deterministicNotificationId(item.event_id, "broadcast");
           const notification = { ...base, recipient_uid: null, origin: "live" as const, created_at: item.occurred_at, id };
           await storeNotifications(database, [notification]);
           realtimeNotifications.push(realtimeDelivery(
@@ -70,7 +71,7 @@ export async function processInAppDeliveries(database: AppDatabaseClient, env: E
                 recipient_uid: recipientUid,
                 origin: "live" as const,
                 created_at: item.occurred_at,
-                id: await deterministicNotificationId(item.event_id, recipientUid),
+                id: deterministicNotificationId(item.event_id, recipientUid),
               })),
             );
             await storeNotifications(database, notifications);
@@ -175,8 +176,7 @@ export async function processPushDeliveries(database: AppDatabaseClient) {
           select token_hash from app_private.push_delivery_receipts where delivery_id = ${item.delivery_id}`;
         const delivered = new Set(receipts.map((receipt) => receipt.token_hash));
         for (const tokenRow of tokens) {
-          const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(tokenRow.token));
-          const tokenHash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+          const tokenHash = createHash('sha256').update(tokenRow.token).digest('hex');
           if (delivered.has(tokenHash)) continue;
           const active = await database.sqlMaybe<{ id: string }>`select id from app_private.event_deliveries
             where id = ${item.delivery_id} and last_attempt_id = ${attemptId} and status = 'processing'`;

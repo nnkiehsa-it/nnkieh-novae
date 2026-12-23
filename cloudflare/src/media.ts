@@ -1,94 +1,27 @@
+import { createHash } from 'node:crypto';
+import { readMediaToken, type MediaPayload, type MediaVariant } from './backend/shared/media-token.ts';
 import type { Env } from './types';
 import { mediaPolicies } from './media-policies';
 import { rateLimitsDisabled } from './rate-limit';
 
-type MediaVariant = 'avatar' | 'full' | 'thumbnail';
-
-interface MediaPayload {
-  expiresAt: number;
-  private: boolean;
-  publicId: string;
-  rateLimitKey: string;
-  version: 2;
-}
-
-const TOKEN_PATTERN = /^([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/u;
-const PUBLIC_ID_PATTERN = /^[A-Za-z0-9_./-]{1,500}$/u;
-const RATE_LIMIT_KEY_PATTERN = /^[A-Za-z0-9_-]{43}$/u;
 const VARIANTS = new Set<MediaVariant>(['avatar', 'full', 'thumbnail']);
 
-function fromUrlSafeBase64(value: string) {
-  const base64 = value.replace(/-/gu, '+').replace(/_/gu, '/')
-    .padEnd(Math.ceil(value.length / 4) * 4, '=');
-  const binary = atob(base64);
-  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
-}
-
-function toUrlSafeBase64(bytes: Uint8Array) {
-  let binary = '';
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/gu, '-').replace(/\//gu, '_').replace(/=+$/u, '');
-}
-
-async function verifyMediaToken(token: string, secret: string) {
-  const match = token.match(TOKEN_PATTERN);
-  if (!match) return null;
-  const [, encodedPayload, encodedSignature] = match;
-  let signature: Uint8Array;
-  try {
-    signature = fromUrlSafeBase64(encodedSignature);
-  } catch {
-    return null;
-  }
-  const key = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(secret),
-    { hash: 'SHA-256', name: 'HMAC' },
-    false,
-    ['verify'],
-  );
-  const valid = await crypto.subtle.verify(
-    'HMAC',
-    key,
-    signature,
-    new TextEncoder().encode(`novae-media-v2.${encodedPayload}`),
-  ).catch(() => false);
-  if (!valid) return null;
-  try {
-    const payload = JSON.parse(new TextDecoder().decode(fromUrlSafeBase64(encodedPayload))) as MediaPayload;
-    if (
-      payload.version !== 2
-      || typeof payload.private !== 'boolean'
-      || !Number.isSafeInteger(payload.expiresAt)
-      || !PUBLIC_ID_PATTERN.test(payload.publicId)
-      || !RATE_LIMIT_KEY_PATTERN.test(payload.rateLimitKey)
-      || (payload.expiresAt !== 0 && payload.expiresAt <= Math.floor(Date.now() / 1000))
-      || (payload.expiresAt === 0 && (payload.private || !payload.publicId.startsWith('srp/avatars/')))
-    ) return null;
-    return payload;
-  } catch {
-    return null;
-  }
-}
-
-async function sha1UrlSafeBase64(value: string) {
-  const digest = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(value));
-  return toUrlSafeBase64(new Uint8Array(digest));
-}
-
-async function cloudinarySourceUrl(publicId: string, env: Env) {
+function cloudinarySourceUrl(publicId: string, env: Env) {
   const deliveryPath = `${publicId}.webp`;
-  const signature = (await sha1UrlSafeBase64(`${deliveryPath}${env.CLOUDINARY_API_SECRET}`)).slice(0, 8);
+  const signature = createHash('sha1')
+    .update(`${deliveryPath}${env.CLOUDINARY_API_SECRET}`)
+    .digest('base64url')
+    .slice(0, 8);
   const encodedPublicId = publicId.split('/').map(encodeURIComponent).join('/');
   const baseUrl = env.CLOUDINARY_DELIVERY_BASE_URL?.replace(/\/+$/u, '')
     || `https://res.cloudinary.com/${encodeURIComponent(env.CLOUDINARY_CLOUD_NAME)}`;
   return `${baseUrl}/image/authenticated/s--${signature}--/${encodedPublicId}.webp`;
 }
 
-async function mediaCacheKey(publicId: string, variant: MediaVariant, revision: number) {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(publicId));
+function mediaCacheKey(publicId: string, variant: MediaVariant, revision: number) {
+  const digest = createHash('sha256').update(publicId).digest('base64url');
   return new Request(
-    `https://novae-media-cache.invalid/policy-${revision}/${toUrlSafeBase64(new Uint8Array(digest))}/${variant}`,
+    `https://novae-media-cache.invalid/policy-${revision}/${digest}/${variant}`,
   );
 }
 
@@ -124,7 +57,7 @@ function imageFetchOptions(variant: MediaVariant) {
 export async function handleMedia(request: Request, env: Env, token: string, rawVariant: string, ctx: Pick<ExecutionContext, 'waitUntil'>) {
   const clientIp = request.headers.get('cf-connecting-ip')?.trim() || 'unknown';
   const variant = VARIANTS.has(rawVariant as MediaVariant) ? rawVariant as MediaVariant : null;
-  const payload = await verifyMediaToken(token, env.MEDIA_SIGNING_SECRET);
+  const payload = readMediaToken(token, env.MEDIA_SIGNING_SECRET);
   if (!variant || !payload) {
     if (rateLimitsDisabled(env)) return new Response(null, { status: 404 });
     const invalidLimit = await env.MEDIA_INVALID_IP_RATE_LIMITER.limit({ key: `invalid-media:${clientIp}` });
@@ -143,7 +76,7 @@ export async function handleMedia(request: Request, env: Env, token: string, raw
   const { revision, values } = await mediaPolicies(env);
   const browserSeconds = variant === 'avatar' ? values.avatarBrowserSeconds : values.mediaBrowserSeconds;
   const edgeSeconds = variant === 'avatar' ? values.avatarEdgeSeconds : values.mediaEdgeSeconds;
-  const cacheKey = await mediaCacheKey(payload.publicId, variant, revision);
+  const cacheKey = mediaCacheKey(payload.publicId, variant, revision);
   const cached = await workerCache?.match(cacheKey).catch(() => undefined);
   if (cached) {
     const response = browserResponse(cached, payload, variant, 'hit', browserSeconds);
@@ -151,7 +84,7 @@ export async function handleMedia(request: Request, env: Env, token: string, raw
   }
 
   const upstream = await fetch(
-    await cloudinarySourceUrl(payload.publicId, env),
+    cloudinarySourceUrl(payload.publicId, env),
     { ...imageFetchOptions(variant), signal: AbortSignal.timeout(15_000) },
   );
   if (!upstream.ok) return new Response(null, { status: upstream.status });

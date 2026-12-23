@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { constantTimeEqual } from "./constant-time-equal.ts";
 import { optionalEnv, requireEnv } from "./env.ts";
 
 export const CLOUDINARY_IMAGE_UPLOAD_PRESET = "srp-secure-images";
@@ -10,34 +12,16 @@ export function cloudinaryImageUploadUrl(cloudName: string) {
   return `${cloudinaryApiBaseUrl()}/v1_1/${encodeURIComponent(cloudName)}/image/upload`;
 }
 
-function toHex(buffer: ArrayBuffer) {
-  return Array.from(new Uint8Array(buffer))
-    .map((value) => value.toString(16).padStart(2, "0"))
-    .join("");
-}
-
-async function sha1Hex(value: string) {
-  return toHex(await crypto.subtle.digest("SHA-1", new TextEncoder().encode(value)));
-}
-
-export async function sha256Hex(buffer: ArrayBuffer) {
-  return toHex(await crypto.subtle.digest("SHA-256", buffer));
-}
-
-async function signCloudinaryParams(params: Record<string, string>) {
+export function createCloudinaryUploadSignature(params: Record<string, string>) {
   const apiSecret = requireEnv("CLOUDINARY_API_SECRET");
   const payload = Object.entries(params)
     .sort(([left], [right]) => left.localeCompare(right))
     .map(([key, value]) => `${key}=${value}`)
     .join("&");
-  return sha1Hex(`${payload}${apiSecret}`);
+  return createHash("sha1").update(`${payload}${apiSecret}`).digest("hex");
 }
 
-export async function createCloudinaryUploadSignature(params: Record<string, string>) {
-  return signCloudinaryParams(params);
-}
-
-export async function verifyCloudinaryUploadResponseSignature(
+export function verifyCloudinaryUploadResponseSignature(
   publicId: string,
   version: number,
   signature: string,
@@ -45,16 +29,11 @@ export async function verifyCloudinaryUploadResponseSignature(
   if (!publicId || !Number.isSafeInteger(version) || version <= 0 || !/^[a-f0-9]{40}$/iu.test(signature)) {
     return false;
   }
-  const expected = await signCloudinaryParams({
+  const expected = createCloudinaryUploadSignature({
     public_id: publicId,
     version: String(version),
   });
-  if (expected.length !== signature.length) return false;
-  let difference = 0;
-  for (let index = 0; index < expected.length; index += 1) {
-    difference |= expected.charCodeAt(index) ^ signature.charCodeAt(index);
-  }
-  return difference === 0;
+  return constantTimeEqual(expected, signature);
 }
 
 export async function getCloudinaryAuthenticatedImageMetadata(publicId: string) {
@@ -91,7 +70,7 @@ export async function uploadCloudinaryAuthenticatedImage(publicId: string, sourc
   for (const [key, value] of Object.entries(params)) {
     body.set(key, value);
   }
-  body.set("signature", await signCloudinaryParams(params));
+  body.set("signature", createCloudinaryUploadSignature(params));
 
   const response = await fetch(
     cloudinaryImageUploadUrl(cloudName),
@@ -115,7 +94,7 @@ export async function deleteCloudinaryAsset(publicId: string) {
   const body = new URLSearchParams({
     ...params,
     api_key: apiKey,
-    signature: await signCloudinaryParams(params),
+    signature: createCloudinaryUploadSignature(params),
   });
   const response = await fetch(
     `${cloudinaryApiBaseUrl()}/v1_1/${cloudName}/image/destroy`,

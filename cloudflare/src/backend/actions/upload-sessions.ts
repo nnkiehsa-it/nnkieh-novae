@@ -43,7 +43,7 @@ export async function createUploadSessions(
     return {
       apiKey, allowedFormats: params.allowed_formats, cloudName, folder,
       maxFileSize: params.max_file_size, notificationUrl, overwrite: params.overwrite,
-      publicId: image.id, signature: await createCloudinaryUploadSignature(params), timestamp,
+      publicId: image.id, signature: createCloudinaryUploadSignature(params), timestamp,
       type: params.type, uploadPreset: params.upload_preset, uploadUrl: cloudinaryImageUploadUrl(cloudName), uploadId: image.id,
     };
   }));
@@ -73,7 +73,7 @@ export async function finalizeUploadSessions(
       const { publicId, signature, version } = uploads[index];
       if (
         publicId !== upload.cloudinary_public_id || signature === undefined || version === undefined
-        || !await verifyCloudinaryUploadResponseSignature(publicId, Math.round(version), signature)
+        || !verifyCloudinaryUploadResponseSignature(publicId, Math.round(version), signature)
       ) throw new Error("upstream-invalid-response");
       const image = readCloudinaryImage(await getCloudinaryAuthenticatedImageMetadata(publicId), settings);
       if (!image.valid) throw new Error("upload-validation-failed");

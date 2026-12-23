@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { ACTIONS, type ActionName } from "../../shared/actions.ts";
 import type { ApiErrorCode } from "../../shared/api-errors.ts";
 import type { Env, RateLimitBinding } from './types';
@@ -22,14 +23,8 @@ async function claim(env: Env, binding: RateLimitBinding, key: string, code: Api
   if (!result.success) throw new RateLimitError(code, retryAfterSeconds);
 }
 
-async function opaqueRateLimitKey(scope: string, identifier: string) {
-  const digest = await crypto.subtle.digest(
-    'SHA-256',
-    new TextEncoder().encode(`${scope}\0${identifier}`),
-  );
-  let binary = '';
-  for (const byte of new Uint8Array(digest)) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/gu, '-').replace(/\//gu, '_').replace(/=+$/u, '');
+function opaqueRateLimitKey(scope: string, identifier: string) {
+  return createHash('sha256').update(`${scope}\0${identifier}`).digest('base64url');
 }
 
 const actionGroups = {
@@ -53,7 +48,7 @@ export async function claimLoginIngress(env: Env, ip: string) {
   await claim(
     env,
     env.LOGIN_IP_RATE_LIMITER,
-    await opaqueRateLimitKey('auth-login', ip),
+    opaqueRateLimitKey('auth-login', ip),
     'rate-limit.login-sync',
     60,
   );
@@ -65,7 +60,7 @@ export async function claimActionRateLimit(env: Env, uid: string, action: Action
   await claim(
     env,
     env[group.binding] as RateLimitBinding,
-    await opaqueRateLimitKey(policy.group, uid),
+    opaqueRateLimitKey(policy.group, uid),
     group.errorCode,
     10,
   );
@@ -75,7 +70,7 @@ export async function claimSyncUser(env: Env, uid: string) {
   await claim(
     env,
     env.SYNC_USER_RATE_LIMITER,
-    await opaqueRateLimitKey('auth-sync', uid),
+    opaqueRateLimitKey('auth-sync', uid),
     'rate-limit.login-sync',
     60,
   );
@@ -85,7 +80,7 @@ export async function claimRealtimeTicketRateLimit(env: Env, uid: string) {
   await claim(
     env,
     env.READ_RATE_LIMITER,
-    await opaqueRateLimitKey('realtime-ticket', uid),
+    opaqueRateLimitKey('realtime-ticket', uid),
     'rate-limit.read',
     10,
   );
