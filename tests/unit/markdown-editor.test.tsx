@@ -78,3 +78,17 @@ it("hands pasted images to the attachments and refuses links that run code", asy
   expect(body().innerHTML).not.toContain("javascript:");
   expect(renderMarkdown(saved)).not.toContain("javascript:");
 });
+
+it("turns a typed `- [ ] ` into a checklist", async () => {
+  view = render(<Host initial="" />);
+  const { editor } = body();
+  // Typing, one character at a time, is what input rules answer to.
+  await act(async () => {
+    for (const character of "- [x] 完成") {
+      const { from, to } = editor.state.selection;
+      const typed = editor.view.someProp("handleTextInput", (handle) => handle(editor.view, from, to, character, () => editor.state.tr.insertText(character)));
+      if (!typed) editor.commands.insertContent(character === " " ? { text: " ", type: "text" } : character);
+    }
+  });
+  expect(saved).toBe("- [x] 完成");
+});

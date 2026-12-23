@@ -37,6 +37,7 @@ export function LocaleGate({ children }: { children: React.ReactNode }) {
             setAsking(false);
           }}
           size="lg"
+          variant="primary"
         >
           {t("ui.locale.continue")}
           <ArrowRight weight="bold" />

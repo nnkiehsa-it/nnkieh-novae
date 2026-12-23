@@ -1,8 +1,25 @@
+import { InputRule } from "@tiptap/core";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { TableKit } from "@tiptap/extension-table";
 import { Placeholder } from "@tiptap/extensions";
 import { Markdown } from "@tiptap/markdown";
 import StarterKit from "@tiptap/starter-kit";
+
+/**
+ * Typing `- [ ] ` the way Markdown writes it: the dash has already started a
+ * bullet by the time the brackets close, so that bullet becomes a task.
+ */
+const TypedTaskList = TaskList.extend({
+  addInputRules() {
+    return [new InputRule({
+      find: /^\[([ xX]?)\] $/u,
+      handler: ({ chain, match, range, state }) => {
+        if (state.selection.$from.node(-1).type.name !== "listItem") return null;
+        chain().deleteRange(range).toggleTaskList().updateAttributes("taskItem", { checked: /x/iu.test(match[1]) }).run();
+      },
+    })];
+  },
+});
 
 /**
  * What a body may hold: only what Markdown can store and `renderMarkdown`
@@ -15,7 +32,7 @@ export function markdownExtensions(placeholder = "") {
       link: { defaultProtocol: "https", openOnClick: false },
       underline: false,
     }),
-    TaskList,
+    TypedTaskList,
     TaskItem.configure({ nested: true }),
     TableKit.configure({ table: { resizable: false } }),
     Placeholder.configure({ emptyEditorClass: "is-editor-empty", placeholder }),

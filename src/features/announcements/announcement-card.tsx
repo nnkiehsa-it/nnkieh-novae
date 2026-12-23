@@ -6,7 +6,6 @@ import { Author } from "@/features/content/person";
 import { ReactionButton } from "@/features/content/reaction";
 import { RecordCard } from "@/features/feed/record-card";
 import { AnimatedNumber } from "@/ui/animated-number";
-import { Chip } from "@/ui/chip";
 
 export function AnnouncementCard({ announcement, burst, liking, onLike, profile }: {
   announcement: AnnouncementSummary;
@@ -18,7 +17,6 @@ export function AnnouncementCard({ announcement, burst, liking, onLike, profile 
   const { t } = useI18n();
   return (
     <RecordCard
-      chips={<Chip>{t("ui.announcement.badge")}</Chip>}
       footer={
         <>
           <ReactionButton

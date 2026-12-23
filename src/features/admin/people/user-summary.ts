@@ -1,16 +1,13 @@
 import type { AdminUser } from "@/hooks/use-admin-console";
 import type { Translate } from "../shared/translate";
 
-export type Standing = "admin" | "normal" | "restricted";
-
 export function isPlatformAdmin(user: AdminUser) {
   return user.roles.includes("platform-admin");
 }
 
-/** Platform admins cannot be restricted, so their standing never reads as restricted. */
-export function standingOf(user: AdminUser): Standing {
-  if (isPlatformAdmin(user)) return "admin";
-  return user.accessRule ? "restricted" : "normal";
+/** Platform admins cannot be restricted, so a rule that matches one has no effect. */
+export function isRestricted(user: AdminUser) {
+  return !isPlatformAdmin(user) && Boolean(user.accessRule);
 }
 
 /** What this person looks after, in a few words; empty when nothing. */

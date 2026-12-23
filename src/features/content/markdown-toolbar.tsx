@@ -134,7 +134,7 @@ export function MarkdownToolbar({ controls, editor }: { controls: string; editor
       {state.table ? (
         <div className="message-in flex flex-wrap gap-1 px-1 pb-1">
           {TABLE_ACTIONS.map(({ label, run }) => (
-            <Button key={label} onClick={() => run(editor)} size="sm" variant="ghost">{t(label)}</Button>
+            <Button className="px-2 sm:px-3" key={label} onClick={() => run(editor)} size="sm" variant="ghost">{t(label)}</Button>
           ))}
         </div>
       ) : null}

@@ -11,7 +11,7 @@ export function AnnouncementNotice() {
   const unread = useAnnouncementNotice();
   if (!unread) return null;
   return (
-    <Button asChild variant="primary">
+    <Button asChild className="justify-self-center" variant="primary">
       <AppLink aria-label={t("ui.announcement.noticeLabel")} href={feedHref("announcements")}>
         <Megaphone weight="fill" />
         <span className="sm:hidden">{t("ui.announcement.noticeShort")}</span>

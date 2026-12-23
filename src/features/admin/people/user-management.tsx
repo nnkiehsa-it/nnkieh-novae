@@ -5,13 +5,7 @@ import { Chip } from "@/ui/chip";
 import { RecordBrowser } from "../shared/record-browser";
 import { PersonRow } from "../shared/rows";
 import { UserDetailsSheet } from "./user-details-sheet";
-import { responsibilityLabel, standingOf, type Standing } from "./user-summary";
-
-const STANDINGS: Record<Standing, { labelKey: string; tone: "danger" | "info" | "neutral" }> = {
-  admin: { labelKey: "ui.adminConsole.platformAdmin", tone: "info" },
-  normal: { labelKey: "ui.adminConsole.normal", tone: "neutral" },
-  restricted: { labelKey: "ui.adminConsole.restricted", tone: "danger" },
-};
+import { isRestricted, responsibilityLabel } from "./user-summary";
 
 /**
  * One person, as small as a person can honestly be written: a name, whether
@@ -20,7 +14,6 @@ const STANDINGS: Record<Standing, { labelKey: string; tone: "danger" | "info" | 
  */
 function UserRow({ disabled, onSelect, user }: { disabled: boolean; onSelect: (user: AdminUser) => void; user: AdminUser }) {
   const { t } = useI18n();
-  const standing = STANDINGS[standingOf(user)];
   const activity = user.lastSeenAt ? formatRelativeTime(user.lastSeenAt) : t("ui.adminConsole.neverSeen");
   return (
     <PersonRow
@@ -29,7 +22,7 @@ function UserRow({ disabled, onSelect, user }: { disabled: boolean; onSelect: (u
       name={user.name}
       onClick={() => onSelect(user)}
       photoUrl={user.photoUrl}
-      value={<Chip tone={standing.tone}>{t(standing.labelKey)}</Chip>}
+      value={isRestricted(user) ? <Chip tone="danger">{t("ui.adminConsole.restricted")}</Chip> : null}
     />
   );
 }
