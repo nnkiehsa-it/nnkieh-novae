@@ -74,6 +74,16 @@ Queue producer 與 consumer 都使用相同環境的 queue。Production 預設 `
 
 資料庫復原使用 Neon 原生 Backup & Restore。Neon Free 方案包含最多 6 小時或 1 GB 變更量的即時還原歷史，以及 1 個手動快照；排程快照不適用於 Free。實際保留窗與可用功能依 Neon 專案方案為準。從 Neon Console 的 Backup & Restore 預覽並選擇還原時間；還原會替換所選 branch 的資料，執行前需確認 branch 與時間點。這是同一個 Neon 帳戶內的復原能力，不是異地副本。
 
+## 每週套件補丁
+
+`Weekly Patch Updates` 每週二 09:17（台北時間）執行，也可以手動啟動。它把直接依賴升到最新的修補版（例如 `8.4.4` → `8.4.5`），小版本與大版本不動，發布未滿三天的版本也先跳過。
+
+快速檢查、production build、asset budget 與整合測試都通過後，workflow 會開一個 PR，分支固定是 `deps/weekly-patches`；上一個 PR 還沒合併時直接更新它。任何檢查失敗就不開 PR，該次執行顯示為失敗。Workflow 不會自動合併，因為合併到 `main` 就會發布。
+
+Repository 需要兩項設定：Actions 要啟用，並在 Settings → Actions → General 勾選「Allow GitHub Actions to create and approve pull requests」。
+
+本機可用 `bun run update:patches` 做同樣的更新。`package.json` 一律寫確切版本，不用 `^` 或 `~`，否則安裝時會升到小版本。
+
 ## 災難重設
 
 `Reset Database and Cloudinary` 是手動、破壞性 workflow，只有輸入完全相符的 `RESET_DATABASE_AND_CLOUDINARY` 才會繼續。它會刪除 `app_api`、`app_private` 與 `public` schema，重新套用 migration、恢復 runtime role、清空 Cloudinary resources，再重建 upload preset。

@@ -1,0 +1,118 @@
+name: Weekly Patch Updates
+
+# Raises direct dependencies to their newest patch release, proves the result
+# with the same checks a deployment needs, and leaves one pull request behind.
+# Nothing here merges: merging into main is what releases.
+on:
+  schedule:
+    # Tuesday 09:17 in Taipei.
+    - cron: '17 1 * * 2'
+  workflow_dispatch:
+
+concurrency:
+  group: weekly-patches
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # New package code runs only in this job, which cannot write to the repository.
+  update:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.patches.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.0
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Update patch releases
+        id: patches
+        run: |
+          bun run update:patches
+          if git diff --quiet -- package.json; then
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+            echo 'Every direct dependency is on its newest patch release.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run fast verification
+        if: steps.patches.outputs.changed == 'true'
+        run: bun run verify:fast
+
+      - name: Build the production frontend
+        if: steps.patches.outputs.changed == 'true'
+        run: bun run build:deploy
+
+      - name: Verify production asset budget
+        if: steps.patches.outputs.changed == 'true'
+        run: bun run check:build-budget
+
+      - name: Verify integration behavior
+        if: steps.patches.outputs.changed == 'true'
+        run: bun run verify:integration
+
+      - uses: actions/upload-artifact@v7
+        if: steps.patches.outputs.changed == 'true'
+        with:
+          name: patched-manifests
+          path: |
+            package.json
+            bun.lock
+          retention-days: 7
+
+  pull_request:
+    needs: update
+    if: needs.update.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: patched-manifests
+
+      # A push made with GITHUB_TOKEN starts no other workflow, so this branch
+      # never becomes a preview deployment.
+      - name: Open or refresh the pull request
+        env:
+          BRANCH: deps/weekly-patches
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo "Patch releases only, each at least three days old. Fast verification, the production build, the asset budget and the integration suite passed in $RUN_URL."
+            echo
+            echo '```diff'
+            git diff --unified=0 -- package.json | grep -E '^[+-] '
+            echo '```'
+          } > /tmp/body.md
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch --create "$BRANCH"
+          git commit --message 'Update patch releases' -- package.json bun.lock
+          git push --force origin "$BRANCH"
+          if [ -n "$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[].number')" ]; then
+            gh pr edit "$BRANCH" --body-file /tmp/body.md
+          else
+            gh pr create --base main --head "$BRANCH" --title 'Update patch releases' --body-file /tmp/body.md
+          fi
