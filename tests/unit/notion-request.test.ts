@@ -70,3 +70,29 @@ it('keeps the refusal retry ceiling and invocation budget', async () => {
   expect(fetch).toHaveBeenCalledTimes(7);
   expect(notion.notionRequestsMade()).toBe(1);
 });
+
+it('adds every missing column in one request and none once they are known', async () => {
+  const bodies: unknown[] = [];
+  vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => {
+    bodies.push(JSON.parse(String(init.body)));
+    return Response.json({});
+  }));
+  const { withRuntimeEnvironment } = await import('../../cloudflare/src/backend/shared/env.ts');
+  const { ensureProperties } = await import('../../cloudflare/src/backend/shared/notion-api.ts');
+  const run = (properties: Parameters<typeof ensureProperties>[0]) => withRuntimeEnvironment(
+    { NOTION_TOKEN: 'token', NOTION_DATA_SOURCE_ID: 'source' } as Env,
+    () => ensureProperties(properties),
+  );
+  await run({ Created: 'date', Likes: 'number', Status: { select: 'Open' } });
+  await run({ Created: 'date', Status: { select: 'Open' }, Unnamed: { select: '' } });
+  await vi.advanceTimersByTimeAsync(350);
+  await run({ Created: 'date', Status: { select: 'Closed' } });
+  expect(bodies).toEqual([
+    { properties: {
+      Created: { date: {} },
+      Likes: { number: { format: 'number' } },
+      Status: { select: { options: [{ name: 'Open' }] } },
+    } },
+    { properties: { Status: { select: { options: [{ name: 'Closed' }] } } } },
+  ]);
+});

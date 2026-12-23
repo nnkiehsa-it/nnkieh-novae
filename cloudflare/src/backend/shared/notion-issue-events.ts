@@ -1,10 +1,7 @@
 import {
   callNotionAPI,
   dateProperty,
-  ensureDateProperty,
-  ensureNumberProperty,
-  ensureRichTextProperty,
-  ensureSelectOption,
+  ensureProperties,
   numberProperty,
   richTextProperty,
 } from "./notion-api.ts";
@@ -49,18 +46,18 @@ async function ensureIssuePage(database: NotionEventDatabase, issue: IssueNotion
   );
   if (!pageId) throw new Error("notion-issue-page-missing");
 
-  await Promise.all([
-    ensureDateProperty("建立時間"),
-    ensureDateProperty("審核通過時間"),
-    ensureDateProperty("附議截止時間"),
-    ensureDateProperty("附議達標時間"),
-    ensureDateProperty("結案時間"),
-    ensureNumberProperty("附議數量"),
-    ensureNumberProperty("附議門檻"),
-    ensureRichTextProperty("審核未通過原因"),
-    ensureRichTextProperty("提案結果"),
-    ensureSelectOption("狀態", translateStatus(issue.status)),
-  ]);
+  await ensureProperties({
+    建立時間: "date",
+    審核通過時間: "date",
+    附議截止時間: "date",
+    附議達標時間: "date",
+    結案時間: "date",
+    附議數量: "number",
+    附議門檻: "number",
+    審核未通過原因: "rich_text",
+    提案結果: "rich_text",
+    狀態: { select: translateStatus(issue.status) },
+  });
   await callNotionAPI(`/pages/${pageId}`, "PATCH", {
     properties: {
       狀態: { select: { name: translateStatus(issue.status) } },
@@ -127,7 +124,7 @@ export async function syncIssueEventToNotion(
   if (event_type === "issue.deleted") {
     const pageId = await getMappedNotionPage(database, "issue", aggregate_id);
     if (!pageId) return;
-    await ensureSelectOption("狀態", "已刪除");
+    await ensureProperties({ 狀態: { select: "已刪除" } });
     await callNotionAPI(`/pages/${pageId}`, "PATCH", {
       properties: { 狀態: { select: { name: "已刪除" } } },
     });

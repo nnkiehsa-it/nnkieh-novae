@@ -1,9 +1,7 @@
 import {
   callNotionAPI,
   dateProperty,
-  ensureDateProperty,
-  ensureNumberProperty,
-  ensureSelectOption,
+  ensureProperties,
   numberProperty,
 } from "./notion-api.ts";
 import { writeNotionTimeline, type NotionTimelineEntry } from "./notion-timeline.ts";
@@ -41,11 +39,11 @@ async function ensureAnnouncementPage(database: NotionEventDatabase, announcemen
     null,
   );
   if (!pageId) throw new Error("notion-announcement-page-missing");
-  await Promise.all([
-    ensureDateProperty("發布時間"),
-    ensureNumberProperty("按讚數"),
-    ensureNumberProperty("留言數"),
-  ]);
+  await ensureProperties({
+    發布時間: "date",
+    按讚數: "number",
+    留言數: "number",
+  });
   await callNotionAPI(`/pages/${pageId}`, "PATCH", {
     properties: {
       發布時間: dateProperty(announcement.published_at),
@@ -108,7 +106,7 @@ export async function syncRecordEventToNotion(
   if (event_type === "announcement.deleted") {
     const pageId = await getMappedNotionPage(database, "announcement", aggregate_id);
     if (!pageId) return;
-    await ensureSelectOption("狀態", "已刪除");
+    await ensureProperties({ 狀態: { select: "已刪除" } });
     await callNotionAPI(`/pages/${pageId}`, "PATCH", {
       properties: { 狀態: { select: { name: "已刪除" } } },
     });

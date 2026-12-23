@@ -11,10 +11,7 @@ import { createMediaDeliveryUrl } from "./media-delivery.ts";
  * image gets onto a page without being written twice.
  */
 const NOTION_API_VERSION = "2026-03-11";
-const knownSelectOptions = new Set<string>();
-const knownDateProperties = new Set<string>();
-const knownRichTextProperties = new Set<string>();
-const knownNumberProperties = new Set<string>();
+const knownProperties = new Set<string>();
 let discoveredDataSourceId: Promise<string> | undefined;
 export function notionEnabled(): boolean {
   if (optionalEnv("NOTION_ENABLED") === "false") return false;
@@ -182,41 +179,28 @@ export function numberProperty(value: unknown) {
   const parsed = Number(value);
   return { number: Number.isFinite(parsed) ? parsed : null };
 }
-export async function ensureSelectOption(propertyName: string, optionName: string): Promise<void> {
-  if (!optionName) return;
-  const key = `${propertyName}:${optionName}`;
-  if (knownSelectOptions.has(key)) return;
-  const dataSourceId = await getDataSourceId();
-  await callNotionAPI(`/data_sources/${dataSourceId}`, "PATCH", {
-    properties: {
-      [propertyName]: { select: { options: [{ name: optionName }] } },
-    },
-  });
-  knownSelectOptions.add(key);
+/** What a column has to be able to hold; a select names the option about to be written. */
+type NotionPropertyType = "date" | "number" | "rich_text" | { select: string };
+
+function propertySchema(type: NotionPropertyType) {
+  if (typeof type === "object") return { select: { options: [{ name: type.select }] } };
+  return { [type]: type === "number" ? { format: "number" } : {} };
 }
-export async function ensureRichTextProperty(propertyName: string): Promise<void> {
-  if (knownRichTextProperties.has(propertyName)) return;
-  const dataSourceId = await getDataSourceId();
-  await callNotionAPI(`/data_sources/${dataSourceId}`, "PATCH", {
-    properties: { [propertyName]: { rich_text: {} } },
+
+/**
+ * Grows the database's schema to hold these columns, in one request for all of
+ * them and none at all once this isolate has seen every one.
+ */
+export async function ensureProperties(properties: Record<string, NotionPropertyType>): Promise<void> {
+  const missing = Object.entries(properties)
+    .filter(([, type]) => typeof type !== "object" || type.select)
+    .map(([name, type]) => ({ key: JSON.stringify([name, type]), name, type }))
+    .filter(({ key }) => !knownProperties.has(key));
+  if (missing.length === 0) return;
+  await callNotionAPI(`/data_sources/${await getDataSourceId()}`, "PATCH", {
+    properties: Object.fromEntries(missing.map(({ name, type }) => [name, propertySchema(type)])),
   });
-  knownRichTextProperties.add(propertyName);
-}
-export async function ensureNumberProperty(propertyName: string): Promise<void> {
-  if (knownNumberProperties.has(propertyName)) return;
-  const dataSourceId = await getDataSourceId();
-  await callNotionAPI(`/data_sources/${dataSourceId}`, "PATCH", {
-    properties: { [propertyName]: { number: { format: "number" } } },
-  });
-  knownNumberProperties.add(propertyName);
-}
-export async function ensureDateProperty(propertyName: string): Promise<void> {
-  if (knownDateProperties.has(propertyName)) return;
-  const dataSourceId = await getDataSourceId();
-  await callNotionAPI(`/data_sources/${dataSourceId}`, "PATCH", {
-    properties: { [propertyName]: { date: {} } },
-  });
-  knownDateProperties.add(propertyName);
+  for (const { key } of missing) knownProperties.add(key);
 }
 interface NotionBlock {
   id: string;

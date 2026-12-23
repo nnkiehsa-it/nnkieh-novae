@@ -1,10 +1,7 @@
 import {
   callNotionAPI,
   dateProperty,
-  ensureDateProperty,
-  ensureNumberProperty,
-  ensureRichTextProperty,
-  ensureSelectOption,
+  ensureProperties,
   numberProperty,
   richTextProperty,
 } from "./notion-api.ts";
@@ -46,15 +43,15 @@ async function ensureFacilityPage(database: NotionEventDatabase, facility: Facil
     "遇到人數",
   );
   if (!pageId) throw new Error("notion-facility-page-missing");
-  await Promise.all([
-    ensureDateProperty("建立時間"),
-    ensureDateProperty("開始處理時間"),
-    ensureDateProperty("結案時間"),
-    ensureNumberProperty("受影響人數"),
-    ensureRichTextProperty("地點"),
-    ensureRichTextProperty("處理結果"),
-    ensureSelectOption("狀態", status),
-  ]);
+  await ensureProperties({
+    建立時間: "date",
+    開始處理時間: "date",
+    結案時間: "date",
+    受影響人數: "number",
+    地點: "rich_text",
+    處理結果: "rich_text",
+    狀態: { select: status },
+  });
   await callNotionAPI(`/pages/${pageId}`, "PATCH", {
     properties: {
       狀態: { select: { name: status } },
@@ -92,7 +89,7 @@ export async function syncFacilityEventToNotion(
   if (event_type === "facility.deleted") {
     const pageId = await getMappedNotionPage(database, "facility", aggregate_id);
     if (!pageId) return;
-    await ensureSelectOption("狀態", "已刪除");
+    await ensureProperties({ 狀態: { select: "已刪除" } });
     await callNotionAPI(`/pages/${pageId}`, "PATCH", {
       properties: { 狀態: { select: { name: "已刪除" } } },
     });

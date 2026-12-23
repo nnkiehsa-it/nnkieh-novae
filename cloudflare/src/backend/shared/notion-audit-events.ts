@@ -1,8 +1,7 @@
 import {
   callNotionAPI,
   dateProperty,
-  ensureDateProperty,
-  ensureRichTextProperty,
+  ensureProperties,
   richTextProperty,
 } from "./notion-api.ts";
 import { writeNotionTimeline } from "./notion-timeline.ts";
@@ -138,13 +137,13 @@ export async function rebuildAuditNotionPage(database: NotionEventDatabase, audi
     "系統維運", "已記錄", actor, undefined, undefined, null,
   );
   if (!pageId) throw new Error("notion-audit-page-missing");
-  await Promise.all([
-    ensureDateProperty("操作時間"),
-    ensureRichTextProperty("操作類型"),
-    ensureRichTextProperty("操作領域"),
-    ensureRichTextProperty("目標 ID"),
-    ensureRichTextProperty("詳細資料"),
-  ]);
+  await ensureProperties({
+    操作時間: "date",
+    操作類型: "rich_text",
+    操作領域: "rich_text",
+    "目標 ID": "rich_text",
+    詳細資料: "rich_text",
+  });
   await callNotionAPI(`/pages/${pageId}`, "PATCH", {
     properties: {
       操作時間: dateProperty(audit.created_at),

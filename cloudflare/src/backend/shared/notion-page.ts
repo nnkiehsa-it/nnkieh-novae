@@ -2,8 +2,7 @@ import type { AppDatabaseClient } from "../database/client.ts";
 import type { Selected } from "../database/schema.ts";
 import {
   callNotionAPI,
-  ensureRichTextProperty,
-  ensureSelectOption,
+  ensureProperties,
   getDataSourceId,
   notionEnabled,
   notionPageGone,
@@ -129,13 +128,13 @@ export async function getOrCreateNotionPage(
     where target_type = ${targetType} and target_id = ${targetId}`;
   const categoryLabel = await translateCategory(database, targetType, category);
   const statusLabel = translateStatus(status);
-  await Promise.all([
-    ensureSelectOption("分類", categoryLabel),
-    ensureSelectOption("狀態", statusLabel),
-    ensureRichTextProperty("作者"),
-    countProperty ? ensureRichTextProperty(countProperty) : Promise.resolve(),
-    ensureRichTextProperty("Novae ID"),
-  ]);
+  await ensureProperties({
+    分類: { select: categoryLabel },
+    狀態: { select: statusLabel },
+    作者: "rich_text",
+    ...(countProperty ? { [countProperty]: "rich_text" as const } : {}),
+    "Novae ID": "rich_text",
+  });
 
   const dataSourceId = await getDataSourceId();
   let pageId = mapped?.notion_page_id;
